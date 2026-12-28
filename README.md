@@ -31,3 +31,7 @@ node Tools/DiamondChannels.cjs 1,2,3 build/四渠道/Level01-03 all
 验证第 1 关双色教学、第 2 关多托盘连点、第 5 关起的结算、第 17 关安装按钮，以及冰块和问号关卡。检查横竖屏、引导、托盘上限、音效、震动降级和多语言。预览点击安装只提示，不跳商店；投放包另用渠道环境验证 SDK。桌面模拟不代表手机帧率或实际震感。
 
 开发前阅读 [项目约定](AGENTS.md)、[协作流程](AiHelper/AI_START.md) 和 [玩法规格](AiHelper/GAME_SPEC.md)。
+
+## 仓库来源
+
+原仓库由李白勇创建。当前 Cocos Creator 工程直接放在仓库根目录，不再使用旧的 `cocosProj/` 子目录。
