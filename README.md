@@ -10,7 +10,7 @@ Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scen
 
 ## 构建与交付
 
-在 macOS 项目根目录执行。需要 Node.js、rsync、安装在 `/Applications/Cocos/Creator/3.8.8` 的 Creator，以及本机已安装依赖的 `extensions/playable工具箱`。扩展按项目约定不入库，新机器需另行安装同版工具箱。构建脚本在试玩目录下创建工程副本，不直接裁剪源码。
+在 macOS 项目根目录执行。需要 Node.js 22、rsync 和安装在 `/Applications/Cocos/Creator/3.8.8` 的 Creator。工程已包含 [playable工具箱 2.1.0](extensions/playable工具箱/README.md) 及 [funplay-cocos-mcp 0.5.1](extensions/funplay-cocos-mcp/README_CN.md)。工具箱随附当前机器的运行依赖，不要直接运行 npm ci 覆盖；跨平台使用时请核对 sharp 等原生依赖的系统和架构。构建脚本在试玩目录下创建工程副本，不直接裁剪源码。
 
 ```bash
 # 修改代码、素材或关卡后先重建底包

@@ -1,0 +1,224 @@
+{
+  "name": "playable-toolbox",
+  "version": "2.1.0",
+  "description": "试玩项目一站式工具箱：一键导出(build_tool 原版)、HTML 渠道包(html-studio)、多语言(multi-lang-tool)、启动页(outer-loader-editor 原版)、打点事件",
+  "author": "qoder",
+  "editor": ">=3.8.0",
+  "main": "./main.js",
+  "panels": {
+    "default": {
+      "title": "试玩工具箱",
+      "type": "simple",
+      "main": "./panel/index.js",
+      "flags": {
+        "resizable": true,
+        "save": false,
+        "alwaysOnTop": false
+      },
+      "size": {
+        "min-width": 760,
+        "min-height": 560,
+        "width": 1100,
+        "height": 780
+      }
+    }
+  },
+  "contributions": {
+    "builder": "./lib/ole/builder.js",
+    "menu": [
+      {
+        "path": "试玩插件",
+        "label": "工具箱（一站式）",
+        "message": "open-panel"
+      }
+    ],
+    "messages": {
+      "open-panel": {
+        "methods": [
+          "openPanel"
+        ]
+      },
+      "lang-translate": {
+        "methods": [
+          "langTranslate"
+        ]
+      },
+      "lang-find-files": {
+        "methods": [
+          "langFindFiles"
+        ]
+      },
+      "lang-get-keys": {
+        "methods": [
+          "langGetKeys"
+        ]
+      },
+      "lang-load-entries": {
+        "methods": [
+          "langLoadEntries"
+        ]
+      },
+      "lang-add-config": {
+        "methods": [
+          "langAddConfig"
+        ]
+      },
+      "track-events-get": {
+        "methods": [
+          "trackEventsGet"
+        ]
+      },
+      "track-events-save": {
+        "methods": [
+          "trackEventsSave"
+        ]
+      },
+      "track-events-inject-now": {
+        "methods": [
+          "trackEventsInjectNow"
+        ]
+      },
+      "html-pack": {
+        "methods": [
+          "htmlPack"
+        ]
+      },
+      "html-get-conf": {
+        "methods": [
+          "htmlGetConf"
+        ]
+      },
+      "html-save-conf": {
+        "methods": [
+          "htmlSaveConf"
+        ]
+      },
+      "html-detect-build": {
+        "methods": [
+          "htmlDetectBuild"
+        ]
+      },
+      "html-list-builds": {
+        "methods": [
+          "htmlListBuilds"
+        ]
+      },
+      "html-store-projects": {
+        "methods": [
+          "htmlStoreProjects"
+        ]
+      },
+      "html-jump-urls": {
+        "methods": [
+          "htmlJumpUrls"
+        ]
+      },
+      "html-open-out-dir": {
+        "methods": [
+          "htmlOpenOutDir"
+        ]
+      },
+      "get-state": {
+        "methods": [
+          "getState"
+        ]
+      },
+      "save-config": {
+        "methods": [
+          "saveConfig"
+        ]
+      },
+      "import-html": {
+        "methods": [
+          "importHtml"
+        ]
+      },
+      "import-directory": {
+        "methods": [
+          "importDirectory"
+        ]
+      },
+      "refresh-template": {
+        "methods": [
+          "refreshTemplate"
+        ]
+      },
+      "choose-image": {
+        "methods": [
+          "chooseImage"
+        ]
+      },
+      "prepare-preview": {
+        "methods": [
+          "preparePreview"
+        ]
+      },
+      "resolve-rules": {
+        "methods": [
+          "resolveRules"
+        ]
+      },
+      "builtin-css": {
+        "methods": [
+          "builtinCss"
+        ]
+      },
+      "builtin-assets": {
+        "methods": [
+          "builtinAssets"
+        ]
+      },
+      "begin-build": {
+        "methods": [
+          "beginBuild"
+        ]
+      },
+      "wrap-super-html-outputs": {
+        "methods": [
+          "wrapSuperHtmlOutputs"
+        ]
+      },
+      "wrap-existing": {
+        "methods": [
+          "wrapExisting"
+        ]
+      },
+      "open-folder": {
+        "methods": [
+          "openFolder"
+        ]
+      },
+      "read-report": {
+        "methods": [
+          "readReport"
+        ]
+      },
+      "channel-check-url": {
+        "methods": [
+          "channelCheckUrl"
+        ]
+      },
+      "channel-check-open": {
+        "methods": [
+          "channelCheckOpen"
+        ]
+      },
+      "channel-check-stop": {
+        "methods": [
+          "channelCheckStop"
+        ]
+      }
+    }
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.9",
+    "fs-extra": "^11.4.1",
+    "htmlparser2": "^12.0.0",
+    "jpeg-js": "^0.4.4",
+    "sharp": "^0.35.4",
+    "subset-font": "^2.9.0",
+    "upng-js": "^2.1.0",
+    "vue": "^3.5.43"
+  },
+  "_storeId": "e9ea5fec23539a03a1a7e1eb8881ba6c"
+}

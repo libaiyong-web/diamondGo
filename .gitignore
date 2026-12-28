@@ -6,7 +6,6 @@ library/
 local/
 temp/
 build/
-extensions/
 node_modules/
 .creator/
 *.apk
@@ -41,3 +40,14 @@ __pycache__/
 !/Tools/Spine43/package/
 /Tools/Spine43/package/*
 !/Tools/Spine43/package/LICENSE
+
+# Creator extensions: keep the two distributed plugins and their bundled runtime.
+/extensions/*
+!/extensions/funplay-cocos-mcp/
+!/extensions/playable工具箱/
+!/extensions/playable工具箱/node_modules/
+!/extensions/playable工具箱/lib/ole/node_modules/
+!/extensions/playable工具箱/lib/resources/node_modules/
+!/extensions/playable工具箱/node_modules/**/node_modules/
+!/extensions/playable工具箱/node_modules/**/*.LICENSE
+!/extensions/playable工具箱/node_modules/wawoff2/build/

@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>渠道预览检查工具</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+            background: #f4f6fa;
+            color: #333;
+            font-size: 13px
+        }
+
+        .wrap {
+            display: flex;
+            height: 100vh;
+            overflow: hidden
+        }
+
+        .pane-left {
+            width: 440px;
+            flex: none;
+            overflow: auto;
+            padding: 10px;
+            border-right: 1px solid #e3e7ee;
+            background: #fbfcfe
+        }
+
+        .pane-right {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #e3e7ee;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px
+        }
+
+        .card h2 {
+            margin: 0 0 8px;
+            font-size: 14px;
+            color: #0f3460
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .btn-primary {
+            background: #0f3460;
+            color: #fff
+        }
+
+        .btn-outline {
+            background: #fff;
+            border: 1px solid #c3c9d4;
+            color: #456
+        }
+
+        .btn-sm {
+            padding: 3px 10px;
+            font-size: 12px;
+            font-weight: 400
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        .drop-zone {
+            border: 2px dashed #c3c9d4;
+            border-radius: 8px;
+            padding: 11px 12px;
+            text-align: center;
+            color: #888;
+            cursor: pointer;
+            margin-top: 8px;
+            font-size: 13px
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: #0f3460;
+            background: #f0f4ff;
+            color: #0f3460
+        }
+
+        #folderPath.folder-loaded {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            padding: 9px 12px;
+            background: linear-gradient(135deg, #0f3460, #1a5c8f);
+            color: #fff;
+            font-size: 13px;
+            border-radius: 8px
+        }
+
+        #folderPath .fp-badge {
+            flex: none;
+            background: #2ecc71;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px
+        }
+
+        #folderPath .fp-name {
+            font-weight: 700
+        }
+
+        #folderPath .fp-change {
+            margin-left: auto;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 400;
+            opacity: .85;
+            text-decoration: underline
+        }
+
+        #folderPath .fp-change:hover {
+            opacity: 1;
+            color: #ffe08a
+        }
+
+        .tree-tools {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: #888;
+            font-size: 12px;
+            flex-wrap: wrap
+        }
+
+        .table-wrap {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            overflow-x: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed
+        }
+
+        /* 列宽固定：名称 / 大小 / 操作，长文件名不再把操作按钮挤出屏幕 */
+        th:nth-child(1) {
+            width: 50%
+        }
+
+        th:nth-child(2) {
+            width: 15%
+        }
+
+        th:nth-child(3) {
+            width: 35%
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid #f0f2f6;
+            font-size: 12px
+        }
+
+        th {
+            background: #f4f6fa;
+            color: #667;
+            font-weight: 600
+        }
+
+        tr.tree-dir {
+            cursor: pointer
+        }
+
+        tr.tree-dir:hover {
+            background: #f6f9ff
+        }
+
+        .tree-caret {
+            display: inline-block;
+            width: 12px;
+            color: #0f3460
+        }
+
+        .tree-meta {
+            margin-left: 8px;
+            color: #aaa;
+            font-size: 11px
+        }
+
+        .file-name {
+            font-weight: 600;
+            word-break: break-all;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden
+        }
+
+        .size-over {
+            color: #e74c3c;
+            font-weight: 700
+        }
+
+        .size-badge-over {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 10px;
+            color: #fff;
+            background: #e74c3c;
+            border-radius: 8px;
+            padding: 1px 7px;
+            vertical-align: middle
+        }
+
+        .pv-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #0f3460;
+            color: #fff;
+            flex: none;
+            flex-wrap: wrap
+        }
+
+        .pv-title {
+            font-weight: 700;
+            font-size: 13px;
+            margin-right: auto;
+            word-break: break-all
+        }
+
+        .pv-head .btn {
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .35);
+            font-weight: 400
+        }
+
+        .pv-head .btn.active {
+            background: #2ecc71;
+            border-color: #2ecc71
+        }
+
+        .preview-status {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-bottom: 1px solid #eee;
+            background: #fbfcfe;
+            min-height: 14px
+        }
+
+        .pv-ok {
+            color: #1e9e57;
+            font-weight: 700
+        }
+
+        .pv-warn {
+            color: #e67e22;
+            font-weight: 600
+        }
+
+        .pv-meta {
+            color: #777
+        }
+
+        .preview-lang-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-bottom: 1px solid #eee;
+            flex-wrap: wrap;
+            background: #fbfcfe
+        }
+
+        .pv-lang-label {
+            font-size: 12px;
+            color: #888;
+            flex: none
+        }
+
+        .pv-lang-btn {
+            border: 1px solid #cfd6e0;
+            background: #fff;
+            color: #456;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 12px;
+            cursor: pointer
+        }
+
+        .pv-lang-btn:hover {
+            border-color: #0f3460;
+            color: #0f3460
+        }
+
+        .pv-lang-btn.active {
+            background: #0f3460;
+            border-color: #0f3460;
+            color: #fff
+        }
+
+        .pv-cpu-btn {
+            border: 1px solid #cfd6e0;
+            background: #fff;
+            color: #456;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 12px;
+            cursor: pointer
+        }
+
+        .pv-cpu-btn:hover {
+            border-color: #b3541e;
+            color: #b3541e
+        }
+
+        .pv-cpu-btn.active {
+            background: #b3541e;
+            border-color: #b3541e;
+            color: #fff
+        }
+
+        #pvLangOther {
+            border: 1px solid #cfd6e0;
+            border-radius: 12px;
+            padding: 2px 6px;
+            font-size: 12px;
+            color: #456;
+            background: #fff
+        }
+
+        .preview-root-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 12px
+        }
+
+        .preview-root-row label {
+            flex: none;
+            color: #888
+        }
+
+        .preview-root-row input {
+            flex: 1;
+            min-width: 0;
+            padding: 5px 8px;
+            border: 1px solid #d6dbe4;
+            border-radius: 6px;
+            font-size: 12px
+        }
+
+        .preview-root-row input:focus {
+            outline: none;
+            border-color: #0f3460
+        }
+
+        .pv-mode {
+            flex: none;
+            padding: 2px 9px;
+            border-radius: 11px;
+            font-size: 11px;
+            background: #eef1f6;
+            color: #889
+        }
+
+        .pv-mode.mode-file {
+            background: #e2f6ea;
+            color: #1e9e57
+        }
+
+        .pv-stage-wrap {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            background: #2a2f36
+        }
+
+        .pv-workrow {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            overflow: hidden
+        }
+
+        .pv-perf {
+            width: 250px;
+            flex: none;
+            overflow: auto;
+            border-left: 1px solid #e3e7ee;
+            background: #fbfcfe;
+            padding: 10px;
+            box-sizing: border-box
+        }
+
+        .pv-perf-title {
+            font-weight: 700;
+            font-size: 13px;
+            margin: 4px 0 6px
+        }
+
+        .pv-perf-card {
+            background: #fff;
+            border: 1px solid #e3e7ee;
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 10px
+        }
+
+        .pv-perf-label {
+            font-size: 11px;
+            color: #889
+        }
+
+        .pv-perf-value {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.3
+        }
+
+        .pv-perf-meta {
+            font-size: 11px;
+            color: #889
+        }
+
+        .pv-perf-verdict {
+            font-size: 12px;
+            margin-top: 4px;
+            font-weight: 600
+        }
+
+        .pv-perf-verdict.ok {
+            color: #1e9e57
+        }
+
+        .pv-perf-verdict.bad {
+            color: #e05252
+        }
+
+        .pv-perf-tip {
+            font-size: 10px;
+            color: #99a;
+            line-height: 1.5
+        }
+
+        .pv-over-item {
+            font-size: 11px;
+            color: #e05252;
+            line-height: 1.6;
+            word-break: break-all
+        }
+
+        #previewStage {
+            margin: auto;
+            padding: 8px
+        }
+
+        #previewFrame {
+            border: none;
+            background: #000;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+            border-radius: 4px
+        }
+
+        .pv-empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #98a1ab;
+            background: #2a2f36
+        }
+
+        @media(max-width:900px) {
+            .wrap {
+                flex-direction: column
+            }
+
+            .pane-left {
+                width: auto;
+                max-height: 45vh
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div id="errBar" class="hidden"
+            style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#c0392b;color:#fff;font-size:12px;padding:6px 12px;font-family:monospace;word-break:break-all">
+        </div>
+        <div class="pane-left">
+            <div class="card">
+                <h2>选择文件夹</h2>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="btnPick">选择文件夹</button>
+                    <button class="btn btn-outline hidden" id="btnRescan">🔄 重新扫描</button>
+                </div>
+                <div class="drop-zone" id="dropZone">
+                    <p>或将文件夹拖放到此处</p>
+                </div>
+                <div id="folderPath"></div>
+            </div>
+            <div class="card">
+                <h2>渠道文件 <span class="tree-meta" id="fileSummary"></span></h2>
+                <div class="tree-tools">
+                    <button class="btn btn-outline btn-sm" id="btnTreeExpand">全部展开</button>
+                    <button class="btn btn-outline btn-sm" id="btnTreeCollapse">全部收起</button>
+                    <span id="treeHint"></span>
+                </div>
+                <div id="fileList">
+                    <div style="color:#98a1ab;padding:10px 4px">选择或拖入交付文件夹后，这里会列出渠道文件夹和每个渠道的文件子列表</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pane-right">
+            <div class="pv-head">
+                <span class="pv-title" id="pvTitle">未选择文件</span>
+                <button class="btn btn-sm" id="btnOrientationPortrait">📱 竖屏</button>
+                <button class="btn btn-sm" id="btnOrientationLandscape">🖥 横屏</button>
+                <button class="btn btn-sm" id="btnPreviewReload">🔄 重载</button>
+                <button class="btn btn-sm" id="btnPreviewNewTab">↗ 新窗口</button>
+            </div>
+            <div class="preview-status" id="previewStatus"></div>
+            <div id="pvNavHint" class="hidden"
+                style="padding:5px 12px;font-size:12px;color:#1e7e34;background:#eaf7ee;border-bottom:1px solid #cbe8d3">
+            </div>
+            <div class="preview-lang-row">
+                <span class="pv-lang-label">🌐 语言调试</span>
+                <button class="pv-lang-btn" data-lang="">跟随系统</button>
+                <button class="pv-lang-btn" data-lang="ZH">中文</button>
+                <button class="pv-lang-btn" data-lang="EN">English</button>
+                <button class="pv-lang-btn" data-lang="KO">한국어</button>
+                <button class="pv-lang-btn" data-lang="JA">日本語</button>
+                <button class="pv-lang-btn" data-lang="DE">Deutsch</button>
+                <select id="pvLangOther" title="其它语种（lanData.ts 全部语种）">
+                    <option value="">其它语种…</option>
+                </select>
+            </div>
+            <div class="preview-lang-row">
+                <span class="pv-lang-label">⚡ 机型测试</span>
+                <button class="pv-cpu-btn" data-cpu="high">📱 高端机</button>
+                <button class="pv-cpu-btn" data-cpu="mid">📱 中端机</button>
+                <button class="pv-cpu-btn" data-cpu="low">📱 低端机</button>
+                <span class="pv-lang-label"
+                    title="高端机=不节流纯计数；中端机=主线程每帧额外忙 5ms（约 1.5-2 倍减速）；低端机=每帧忙 12ms（约 4 倍）。选档后自动重载，FPS 显示在画面左下角">选中后自动重载，FPS
+                    显示在画面左下角</span>
+            </div>
+            <div class="preview-root-row" id="previewRootRow">
+                <label>预览根目录</label>
+                <input type="text" id="previewRoot" placeholder="粘贴所选文件夹的绝对路径，填好自动重载">
+                <span class="pv-mode" id="previewRootMode">blob</span>
+            </div>
+            <div class="pv-workrow">
+                <div class="pv-stage-wrap" id="pvStageWrap">
+                    <div class="pv-empty" id="pvEmpty">
+                        <div style="font-size:34px;margin-bottom:8px">👀</div>
+                        <p>点击左侧文件行的「预览」按钮，在这里直接查看</p>
+                    </div>
+                    <div id="previewStage" class="hidden"><iframe id="previewFrame" title="交付文件预览" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe></div>
+                </div>
+                <div class="pv-perf" id="pvPerf">
+                    <div class="pv-perf-title">📊 性能分析</div>
+                    <div class="pv-perf-card">
+                        <div class="pv-perf-label">进入游戏加载时长</div>
+                        <div class="pv-perf-value" id="perfLoadVal">—</div>
+                        <div class="pv-perf-verdict" id="perfLoadVerdict">等待预览…</div>
+                    </div>
+                    <div class="pv-perf-title">🎯 帧率分析</div>
+                    <div class="pv-perf-card">
+                        <div class="pv-perf-label">实时帧率</div>
+                        <div class="pv-perf-value" id="perfFpsVal">—</div>
+                        <div class="pv-perf-meta">平均 <span id="perfFpsAvg">—</span> · 最低 <span id="perfFpsMin">—</span>
+                            · 已采样 <span id="perfFpsN">0</span> 秒</div>
+                        <div class="pv-perf-verdict" id="perfFpsVerdict">等待进入游戏…</div>
+                    </div>
+                    <div class="pv-perf-title">📦 包体分析</div>
+                    <div class="pv-perf-card">
+                        <div class="pv-perf-label">文件夹包体检查（每个 html 需 &lt; 5MB）</div>
+                        <div class="pv-perf-value" id="perfSizeVal">—</div>
+                        <div class="pv-perf-verdict" id="perfSizeVerdict">等待扫描文件夹…</div>
+                        <div id="perfSizeList"></div>
+                    </div>
+                    <div class="pv-perf-title">🔊 音效检测</div>
+                    <div class="pv-perf-card">
+                        <div class="pv-perf-label">未点击屏幕前是否自动播放音频</div>
+                        <div class="pv-perf-verdict" id="perfAudioVerdict">等待预览…</div>
+                        <div id="perfAudioList"></div>
+                    </div>
+                    <p class="pv-perf-tip">加载时长从点击预览开始计时，检测到 Cocos 场景运行即视为进入游戏，超过 3 秒提示需要优化；帧率取自预览页面自身渲染循环，平均低于 58 fps
+                        判定为不稳定。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局错误直接显示在页面顶部红条（不需要开控制台）
+        window.addEventListener('error', function (e) {
+            var bar = document.getElementById('errBar');
+            if (bar) { bar.classList.remove('hidden'); bar.textContent = '✗ JS错误: ' + (e.message || e.error) + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno; }
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            var bar = document.getElementById('errBar');
+            if (bar) { bar.classList.remove('hidden'); bar.textContent = '✗ Promise错误: ' + String(e.reason).slice(0, 200); }
+        });
+        // Electron 桌面版：preload 暴露 window.native（原生选目录/扫描/取路径/打开文件）
+        const IS_ELECTRON = !!(window.native && window.native.isElectron);
+        // 本地 HTTP 服务环境标记（工具箱页签内嵌时）：预览走 /delivery/ 路由，绝不产生 file:// 子资源
+        let deliveryBase = '';
+        if (IS_ELECTRON) { document.getElementById('previewRootRow').style.display = 'none'; }
+
+        // ========== 工具函数 ==========
+        function fileSize(f) { return (f && f._file ? f._file.size : 0) || (f && f.size) || 0; }
+        function formatSize(b) { if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
+        function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+        // ========== 文件夹选择 / 自动识别 ==========
+        const btnPick = document.getElementById('btnPick');
+        const btnRescan = document.getElementById('btnRescan');
+        const dropZone = document.getElementById('dropZone');
+        const pathEl = document.getElementById('folderPath');
+        let dirHandle = null;
+        let allFiles = [];
+        let dragCounter = 0;
+        let dropAbsPath = '';
+        let pickedFolderName = '';
+        let lastUnparsed = null;
+
+        // 已扫描到文件夹：隐藏拖拽框，改用醒目横幅展示（点「更换文件夹」可重新弹出拖拽框换别的文件夹）
+        function showFolderLoaded(label, badge, tip) {
+            dropZone.classList.add('hidden');
+            pathEl.className = 'folder-loaded';
+            pathEl.title = tip || '';
+            pathEl.innerHTML = `<span class="fp-badge">✓ ${badge}</span>` +
+                `<span class="fp-name">📂 ${label}</span>` +
+                `<span class="fp-change">更换文件夹</span>`;
+            pathEl.querySelector('.fp-change').addEventListener('click', e => {
+                e.stopPropagation();
+                dropZone.classList.remove('hidden');
+                dropZone.querySelector('p').textContent = '拖放新文件夹到此，或点击选择其他文件夹';
+            });
+        }
+
+        // 自动识别 build/xxxx交付（由工具箱本地服务提供；独立 file:// 打开时无此接口，保持手动模式）
+        async function autoLoadDelivery() {
+            try {
+                const r = await fetch('/api/delivery', { cache: 'no-store' }).then(x => x.json());
+                if (!r || !r.found) return false;
+                const files = [];
+                for (const it of (r.files || [])) {
+                    const entry = { name: it.rel.split('/').pop(), relativePath: it.rel, size: it.size, _file: null, absPath: it.abs };
+                    files.push(entry);
+                }
+                allFiles = files;
+                deliveryBase = 'delivery/';
+                showFolderLoaded(`${r.dir} — 共 ${files.length} 个文件`, '已自动识别', r.abs || '');
+                dropAbsPath = r.abs || '';
+                applyPickedFolder(r.dir);
+                btnRescan.classList.remove('hidden');
+                renderFileList();
+                return true;
+            } catch (e) { return false; }
+        }
+        autoLoadDelivery();
+
+        btnRescan.addEventListener('click', () => {
+            if (IS_ELECTRON) { if (nativeDirPath) electronScan(nativeDirPath); return; }
+            if (dirHandle) { scanDir(dirHandle); return; } autoLoadDelivery();
+        });
+        dropZone.addEventListener('click', () => pickFolder());
+        dropZone.addEventListener('dragenter', e => { e.preventDefault(); dragCounter++; dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', e => { e.preventDefault(); dragCounter--; if (dragCounter <= 0) { dragCounter = 0; dropZone.classList.remove('drag-over'); } });
+        dropZone.addEventListener('dragover', e => e.preventDefault());
+
+        function extractDropAbsPath(dt, droppedName) {
+            try {
+                const raw = [dt.getData('DownloadURL'), dt.getData('text/uri-list'), dt.getData('text/plain')].filter(Boolean).join(' | ');
+                const m = /file:\/\/(\/[^|\r\n]+)/.exec(raw);
+                if (m) {
+                    let p = decodeURIComponent(m[1].replace(/^\/([A-Za-z]:)/, '$1'));
+                    p = p.replace(/\/[^/]*$/, '');
+                    if (droppedName && !p.toLowerCase().endsWith(String(droppedName).toLowerCase())) return '';
+                    return p;
+                }
+            } catch (e) { }
+            return '';
+        }
+
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault(); dragCounter = 0; dropZone.classList.remove('drag-over');
+            if (IS_ELECTRON) {
+                const fl = e.dataTransfer.files;
+                if (fl && fl[0]) {
+                    const p = window.native.pathForFile(fl[0]);
+                    if (p) window.native.isDir(p).then(isDir => {
+                        const dir = isDir ? p : p.replace(/\\/g, '/').replace(/\/[^/]*$/, '');
+                        electronScan(dir);
+                    });
+                }
+                return;
+            }
+            const items = e.dataTransfer.items;
+            if (items && items[0] && items[0].webkitGetAsEntry) {
+                const entry = items[0].webkitGetAsEntry();
+                dropAbsPath = extractDropAbsPath(e.dataTransfer, entry && entry.name);
+                if (entry && entry.isDirectory) {
+                    if (items[0].getAsFileSystemHandle) {
+                        items[0].getAsFileSystemHandle().then(h => {
+                            if (h && h.kind === 'directory') { dirHandle = h; afterPick(h.name); scanDir(h); }
+                        });
+                    } else {
+                        readEntryDir(entry).then(files => {
+                            allFiles = files;
+                            showFolderLoaded(`${entry.name} — 共 ${files.length} 个文件`, '拖放加载');
+                            applyPickedFolder(entry.name);
+                            btnRescan.classList.remove('hidden');
+                            renderFileList();
+                        });
+                    }
+                }
+            }
+        });
+
+        async function readEntryDir(entry) {
+            const files = [];
+            async function walk(en, prefix) {
+                if (en.isFile) {
+                    const f = await new Promise(res => en.file(res, () => res(null)));
+                    if (f) files.push({ name: en.name, relativePath: prefix + en.name, size: f.size, _file: f, absPath: null });
+                } else if (en.isDirectory) {
+                    const reader = en.createReader();
+                    const readAll = () => new Promise(res => reader.readEntries(res, () => res([])));
+                    let batch;
+                    do { batch = await readAll(); for (const child of batch) await walk(child, prefix + en.name + '/'); } while (batch.length);
+                }
+            }
+            await walk(entry, '');
+            return files;
+        }
+
+        async function pickFolder() {
+            if (IS_ELECTRON) { const r = await window.native.pickFolder(); if (r) await electronScan(r.dir); return; }
+            try {
+                let opts;
+                try { const saved = localStorage.getItem('lastScanDir'); if (saved) opts = { startIn: saved }; } catch (e) { }
+                const handle = await window.showDirectoryPicker(opts || {});
+                try { localStorage.setItem('lastScanDir', handle.name); } catch (e) { }
+                dirHandle = handle;
+                afterPick(handle.name);
+                scanDir(handle);
+            } catch (e) { /* 用户取消 */ }
+        }
+
+        function afterPick(name) {
+            showFolderLoaded(name, '文件夹已就绪');
+            applyPickedFolder(name);
+            btnRescan.classList.remove('hidden');
+        }
+
+        async function scanDir(handle) {
+            allFiles = [];
+            try {
+                // 默认寻找渠道交付目录：所选目录不是"xxx交付"时，自动进入其下的交付子目录
+                try {
+                    const names = [];
+                    for await (const [name] of handle.entries()) names.push(name);
+                    const hit = names.find(n => /交付$/.test(n));
+                    if (hit && !/交付$/.test(handle.name)) {
+                        const sub = await handle.getDirectoryHandle(hit);
+                        handle = sub;
+                    }
+                } catch (e) { }
+                await walkHandle(handle, '');
+            } catch (e) { alert('扫描出错：' + e.message); return; }
+            showFolderLoaded(`${handle.name} — 共 ${allFiles.length} 个文件`, '文件夹已就绪');
+            renderFileList();
+        }
+
+        async function walkHandle(dir, prefix) {
+            for await (const [name, entry] of dir.entries()) {
+                if (entry.kind === 'file') {
+                    if (/\.(html?|zip)$/i.test(name)) {
+                        const f = await entry.getFile();
+                        allFiles.push({ name, relativePath: prefix + name, size: f.size, _file: f, absPath: null });
+                    }
+                } else if (entry.kind === 'directory') {
+                    await walkHandle(entry, prefix + name + '/');
+                }
+            }
+        }
+
+        // Electron：原生扫描 + 交付路径自动记忆
+        let nativeDirPath = '';
+        async function electronScan(dir) {
+            try {
+                const files = await window.native.scanFolder(dir);
+                nativeDirPath = dir;
+                setPreviewRootValue(dir);
+                allFiles = files.map(f => ({ ...f, _file: null }));
+                {
+                    const nm = dir.replace(/\\/g, '/').split('/').filter(Boolean).pop() || dir;
+                    showFolderLoaded(`${nm} — 共 ${allFiles.length} 个文件`, '文件夹已就绪', dir);
+                }
+                renderFileList();
+            } catch (e) { alert('扫描出错：' + e.message); }
+        }
+
+        // ========== 预览根目录记忆 ==========
+        const previewRootEl = document.getElementById('previewRoot');
+        try { previewRootEl.value = localStorage.getItem('previewRoot') || ''; } catch (e) { }
+        const ROOT_MAP_KEY = 'previewRootMap';
+        const normSep = p => String(p).replace(/\\/g, '/');
+        function readRootMap() { try { return JSON.parse(localStorage.getItem(ROOT_MAP_KEY) || '{}'); } catch (e) { return {}; } }
+        function rememberRoot(name, root) {
+            if (!name || !root) return;
+            const map = readRootMap();
+            map[name] = root; map['*'] = root;
+            try { localStorage.setItem(ROOT_MAP_KEY, JSON.stringify(map)); } catch (e) { }
+        }
+        function guessRoot(name) {
+            const map = readRootMap();
+            if (map[name]) return { root: map[name], how: 'exact' };
+            const norm = s => s.toLowerCase().replace(/\d+/g, '#');
+            const hit = Object.keys(map).find(k => k !== '*' && norm(k) === norm(name));
+            if (hit) {
+                const p = normSep(map[hit]);
+                const i = p.lastIndexOf('/');
+                return { root: (i > -1 ? p.slice(0, i + 1) : '') + name, how: 'guess' };
+            }
+            return map['*'] ? { root: map['*'], how: 'last' } : { root: '', how: 'none' };
+        }
+        function applyPickedFolder(name) {
+            pickedFolderName = name;
+            if (dropAbsPath) {
+                setPreviewRootValue(dropAbsPath);
+                rememberRoot(name, normSep(dropAbsPath));
+                dropAbsPath = '';
+            } else {
+                const g = guessRoot(name);
+                if (g.how === 'exact' || g.how === 'guess') setPreviewRootValue(g.root);
+            }
+        }
+        function setPreviewRootValue(v) {
+            if (previewRootEl.value !== v) previewRootEl.value = v;
+            try { localStorage.setItem('previewRoot', v.trim()); } catch (e) { }
+        }
+        let rootReloadTimer = null;
+        previewRootEl.addEventListener('input', () => {
+            setPreviewRootValue(previewRootEl.value);
+            rememberRoot(pickedFolderName, normSep(previewRootEl.value.trim()));
+            renderPreviewStatus();
+            clearTimeout(rootReloadTimer);
+            rootReloadTimer = setTimeout(() => { if (previewTarget) loadPreview(); }, 500);
+        });
+
+        // ========== 预览地址（file:// / 本地服务 / 语言参数）==========
+        // 相对路径 + 预览根目录 → 真实 file:// 地址（file:// 直开本页时可用）
+        function toFileUrl(relPath) {
+            let root = previewRootEl.value.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+            if (!root) return '';
+            const segs = String(relPath).split('/').filter(Boolean);
+            if (segs.length) {
+                const parts = root.split('/');
+                if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === segs[0].toLowerCase()) {
+                    root = root.slice(0, -(segs[0].length + 1));
+                }
+            }
+            const enc = s => /%[0-9A-Fa-f]{2}/.test(s) ? s : encodeURIComponent(s).replace(/%3A/gi, ':');
+            const base = 'file:///' + root.replace(/^([A-Za-z][A-Za-z0-9+.-]*:\/\/\/?|\/)/, '').split('/').filter(Boolean).map(enc).join('/');
+            return base + '/' + segs.map(enc).join('/');
+        }
+        // Electron：条目自带真实绝对路径；本地服务环境走 /delivery/ 路由；file:// 直开才用预览根目录拼 file://
+        function fileAbsUrl(f) {
+            if (IS_ELECTRON && f && f.absPath) {
+                const enc = s => /%[0-9A-Fa-f]{2}/.test(s) ? s : encodeURIComponent(s).replace(/%3A/gi, ':');
+                return 'file:///' + f.absPath.replace(/\\/g, '/').split('/').filter(Boolean).map(enc).join('/');
+            }
+            if (deliveryBase && f && f.relativePath) {
+                const enc = s => /%[0-9A-Fa-f]{2}/.test(s) ? s : encodeURIComponent(s);
+                return deliveryBase + String(f.relativePath).split('/').filter(Boolean).map(enc).join('/');
+            }
+            if (deliveryBase) return '';
+            return toFileUrl(f.relativePath);
+        }
+
+        // ========== 多语言调试（游戏侧 LanguageTool.Init 支持 ?lang=XX 参数）==========
+        const PV_LANG_OTHER = [
+            ['FR', 'Français 法语'], ['ES', 'Español 西语'], ['PT', 'Português 葡语'], ['PL', 'Polski 波兰语'],
+            ['NL', 'Nederlands 荷兰语'], ['TR', 'Türkçe 土耳其语'], ['AR', 'العربية 阿拉伯语'], ['RU', 'Русский 俄语'],
+            ['VN', 'Tiếng Việt 越南语'], ['ID', 'Indonesia 印尼语'], ['HI', 'हिन्दी 印地语'], ['BN', 'বাংলা 孟加拉语'],
+            ['UR', 'اردو 乌尔都语'], ['MS', 'Melayu 马来语'], ['IT', 'Italiano 意大利语'], ['ZH-TW', '繁體中文']
+        ];
+        let pvLang = ''; // '' = 跟随系统语言
+        function urlWithLang(url) {
+            if (!url) return url;
+            const q = [];
+            if (pvLang) q.push('lang=' + encodeURIComponent(pvLang));
+            if (pvCpu) q.push('cpu=' + pvCpu, 'fps=1');
+            if (!q.length) return url;
+            return url + (url.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
+        }
+        function markLangButtons() {
+            document.querySelectorAll('.pv-lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === pvLang));
+            const other = document.getElementById('pvLangOther');
+            const isOther = pvLang && !document.querySelector(`.pv-lang-btn[data-lang="${pvLang}"]`);
+            other.value = isOther ? pvLang : '';
+        }
+        function setPreviewLang(lang) {
+            pvLang = lang || '';
+            markLangButtons();
+            if (previewTarget) loadPreview();
+        }
+        // 预览失败原因直接显示在预览标题与状态栏（不用开控制台）
+        function showPvError(msg) {
+            console.warn('[预览检查] 预览失败:', msg);
+            document.getElementById('pvTitle').textContent = '预览失败：' + msg;
+            document.getElementById('previewStatus').innerHTML = '<span class="pv-warn">✗ ' + escHtml(msg) + '</span>';
+        }
+        {
+            const sel = document.getElementById('pvLangOther');
+            PV_LANG_OTHER.forEach(([code, label]) => {
+                const opt = document.createElement('option');
+                opt.value = code;
+                opt.textContent = label;
+                sel.appendChild(opt);
+            });
+            document.querySelectorAll('.pv-lang-btn').forEach(b => b.addEventListener('click', () => setPreviewLang(b.dataset.lang)));
+            sel.addEventListener('change', () => { if (sel.value) setPreviewLang(sel.value); });
+        }
+
+        // ===== 机型模拟（本地服务注入节流探针：high=纯计数 mid=每帧忙12ms low=22ms）=====
+        let pvCpu = 'high'; // 默认高端机档（FPS 计数恒开，档位间切换不再回到无探针状态）
+        function markCpuButtons() {
+            document.querySelectorAll('.pv-cpu-btn').forEach(b => b.classList.toggle('active', b.dataset.cpu === pvCpu));
+        }
+        function setPreviewCpu(cpu) {
+            if (cpu && !deliveryBase) { alert('机型模拟需要通过工具箱打开（由本地服务注入探针）；独立双击打开时无法模拟'); return; }
+            pvCpu = cpu || '';
+            markCpuButtons();
+            if (previewTarget) loadPreview();
+        }
+        document.querySelectorAll('.pv-cpu-btn').forEach(b => b.addEventListener('click', () => setPreviewCpu(b.dataset.cpu)));
+        markCpuButtons(); // 初始高亮「直连」
+
+        // ========== 预览（右栏内嵌）==========
+        const DEVICE = { portrait: { w: 390, h: 844 }, landscape: { w: 844, h: 390 } };
+        let previewTarget = null;
+        let previewOrientation = 'portrait';
+        let previewUrl = null;
+        let previewMode = 'blob';
+        let pvDraws = 0, pvVisible = '', pvCanvas = '', pvErrors = [], pvUrlErr = false;
+        // 音效检测状态：未点击屏幕前的音频播放违规
+        let pvAudioGestured = false;
+        let pvAudioLoaded = false; // 游戏加载完毕（canvas 出现）即出结论，无需等点击
+        const pvAudioHits = [];
+
+        // 注入到被预览页面里的诊断探针（仅 blob 模式可用）
+        const PREVIEW_PROBE = '<script>(function(){'
+            + 'var send=function(m){try{parent.postMessage({__pv:1,msg:String(m).slice(0,220)},"*")}catch(e){}};'
+            + 'var dc=0;[window.WebGLRenderingContext,window.WebGL2RenderingContext].forEach(function(C){if(!C)return;var P=C.prototype;["drawArrays","drawElements"].forEach(function(k){var o=P[k];P[k]=function(){dc++;return o.apply(this,arguments)}});});'
+            + 'window.addEventListener("error",function(e){send("ERR "+(e.message||((e.target&&(e.target.src||e.target.href))||"资源加载失败")))},true);'
+            + 'window.addEventListener("unhandledrejection",function(e){send("ERR Promise "+String(e.reason).slice(0,140))});'
+            + 'var gestured=false,reported=false;'
+            + 'function g(){if(gestured)return;gestured=true;send("AUD GESTURE")}'
+            + '["pointerdown","touchstart","mousedown","keydown"].forEach(function(ev){window.addEventListener(ev,g,true)});'
+            + 'function ah(w){if(reported)return;reported=true;send("AUD HIT "+w)}'
+            + 'if(window.HTMLMediaElement){var _play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(!gestured){var s=(this.currentSrc||this.src||"").split("/").pop();ah("<audio> 自动播放: "+(s||"未知音频"))}return _play.apply(this,arguments)}}'
+            + 'var AC=window.AudioContext||window.webkitAudioContext;'
+            + 'if(AC&&AC.prototype&&AC.prototype.resume){var _resume=AC.prototype.resume;AC.prototype.resume=function(){var c=this,t=setInterval(function(){if(gestured){clearInterval(t);return}try{if(c.state==="running"){ah("BGM/音效在点击前开始播放（AudioContext）");clearInterval(t)}}catch(e){clearInterval(t)}},150);return _resume.apply(this,arguments)}}'
+            + 'if(window.AudioBufferSourceNode){var _st=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){if(!gestured)send("AUD HIT BGM/音效(WebAudio)在点击前播放");return _st.apply(this,arguments)}};'
+            + 'var loaded=false,n=0,t=setInterval(function(){n++;var c=document.querySelector("canvas");if(c&&!loaded){loaded=true;send("AUD LOADED");}'
+            + 'send("STAT "+dc+" "+document.visibilityState+" "+(c?(c.width+"x"+c.height):"无canvas"));'
+            + 'if(n>=14)clearInterval(t)},700);})();</' + 'script>';
+
+        function renderPreviewStatus() {
+            const el = document.getElementById('previewStatus');
+            const isFile = previewMode !== 'blob';
+            const badge = document.getElementById('previewRootMode');
+            if (badge) {
+                badge.textContent = previewMode === 'blob' ? 'blob 模式（多半加载不出）' : previewMode;
+                badge.className = 'pv-mode' + (isFile ? ' mode-file' : '');
+            }
+            let chip, meta;
+            if (!previewTarget) { el.innerHTML = ''; return; }
+            if (isFile) {
+                chip = '<span class="pv-ok">✓ ' + (previewMode === 'blob' ? '' : '按真实文件加载') + '</span>';
+                meta = previewUrl || previewTarget.name;
+            } else if (pvDraws > 0) {
+                chip = '<span class="pv-ok">✓ 正在渲染</span>';
+                meta = `draw ${pvDraws} · canvas ${pvCanvas || '—'} · 页面 ${pvVisible || '加载中'}`;
+            } else {
+                chip = '<span class="pv-warn">● 尚无渲染调用</span>';
+                meta = `draw 0 · canvas ${pvCanvas || '—'} · 页面 ${pvVisible || '加载中'}`;
+                if (!previewRootEl.value.trim()) meta += '　→　把交付文件夹的绝对路径填到上面「预览根目录」，填好自动重载';
+                else if (pvUrlErr) meta += '　→　拼出的地址仍不对，请确认填的是交付文件所在的那一层文件夹';
+            }
+            el.innerHTML = chip + `<span class="pv-meta">${escHtml(meta)}</span>`
+                + (pvErrors.length ? `<span class="pv-meta">✗ ${escHtml(pvErrors.slice(0, 2).join('　｜　'))}</span>` : '');
+        }
+        function resetPreviewStatus() {
+            pvDraws = 0; pvVisible = ''; pvCanvas = ''; pvErrors = []; pvUrlErr = false;
+            renderPreviewStatus();
+        }
+
+        window.addEventListener('message', e => {
+            const d = e.data;
+            if (!d || !d.__pv || !previewTarget) return;
+            // 转发到 Creator 主控制台：面板 iframe 里没有开发者控制台，由面板脚本接龙写入
+            try { window.parent.postMessage({ __ptbLog: '[预览检查] ' + d.msg }, '*'); } catch (err) { }
+            if (d.msg.indexOf('STAT ') === 0) {
+                const p = d.msg.split(' ');
+                pvDraws = +p[1] || 0; pvVisible = p[2] || ''; pvCanvas = p[3] || '';
+            } else if (d.msg.indexOf('ERR ') === 0) {
+                const m = d.msg.slice(4);
+                if (/construct.{0,4}URL|Invalid URL/i.test(m)) pvUrlErr = true;
+                if (!pvErrors.includes(m)) pvErrors.push(m);
+            } else if (d.msg.indexOf('JUMPOPENFAIL') === 0) {
+                // 跨源跳转已接管但弹窗被浏览器拦截：需用户允许弹窗后重试
+                const hint = document.getElementById('pvNavHint');
+                if (hint) { hint.textContent = '✗ ' + d.msg.replace('JUMPOPENFAIL ', ''); hint.style.color = '#c0392b'; hint.classList.remove('hidden'); }
+                return;
+            } else if (d.msg.indexOf('JUMPOPEN') === 0) {
+                // 跨源跳转已引导为新窗口真实打开：显示跳转地址，iframe 内不导航，不会黑屏
+                const hint = document.getElementById('pvNavHint');
+                if (hint) { hint.textContent = '↗ ' + d.msg.replace('JUMPOPEN ', '') + '　（返回后点「🔄 重载」继续预览）'; hint.style.color = '#1e7e34'; hint.classList.remove('hidden'); }
+                return;
+            } else if (d.msg.indexOf('AUD ') === 0) {
+                // 音效检测探针上报：GESTURE=首个用户手势；HIT=未点击就播放音频；LOADED=加载完毕（立即出结论）
+                const am = d.msg.slice(4);
+                if (am === 'GESTURE') pvAudioGestured = true;
+                else if (am === 'LOADED') pvAudioLoaded = true;
+                else if (am.indexOf('HIT ') === 0) {
+                    const what = am.slice(4);
+                    if (!pvAudioHits.includes(what)) pvAudioHits.push(what);
+                }
+                renderAudioCheck();
+                return;
+            } else return;
+            renderPreviewStatus();
+        });
+
+        function fitPreviewStage() {
+            const stage = document.getElementById('pvStageWrap');
+            const frame = document.getElementById('previewFrame');
+            const d = DEVICE[previewOrientation];
+            // 按右栏可用尺寸适配（保持设备宽高比），撑满灰色画布（右侧性能面板已占用固定宽度）
+            const availW = Math.max(200, stage.clientWidth - 20);
+            const availH = Math.max(200, stage.clientHeight - 16);
+            const scale = Math.max(0.2, Math.min(availW / d.w, availH / d.h, 2.6));
+            frame.style.width = Math.round(d.w * scale) + 'px';
+            frame.style.height = Math.round(d.h * scale) + 'px';
+            document.getElementById('btnOrientationPortrait').classList.toggle('active', previewOrientation === 'portrait');
+            document.getElementById('btnOrientationLandscape').classList.toggle('active', previewOrientation === 'landscape');
+        }
+
+        // ===== 性能分析：进入游戏加载时长 + 帧率 =====
+        let perfEpoch = 0;
+        function perfSet(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+        function perfVerdict(id, text, bad) { const el = document.getElementById(id); if (el) { el.textContent = text; el.className = 'pv-perf-verdict ' + (bad ? 'bad' : 'ok'); } }
+        function perfReset() {
+            perfEpoch++;
+            perfSet('perfLoadVal', '—'); perfVerdict('perfLoadVerdict', '等待预览…', false);
+            perfSet('perfFpsVal', '—'); perfSet('perfFpsAvg', '—'); perfSet('perfFpsMin', '—'); perfSet('perfFpsN', '0');
+            perfVerdict('perfFpsVerdict', '等待进入游戏…', false);
+            // 包体分析基于整个文件夹，与预览无关，不在预览复位时清空
+            // 音效检测复位
+            pvAudioGestured = false; pvAudioLoaded = false; pvAudioHits.length = 0;
+            perfVerdict('perfAudioVerdict', '等待预览…', false);
+            const al = document.getElementById('perfAudioList');
+            if (al) al.innerHTML = '';
+        }
+
+        // 音效检测判定渲染
+        function renderAudioCheck() {
+            const el = document.getElementById('perfAudioVerdict');
+            const list = document.getElementById('perfAudioList');
+            if (!el) return;
+            if (pvAudioHits.length) {
+                perfVerdict('perfAudioVerdict', '✗ 未点击屏幕就开始播放音频，报错', true);
+                if (list) list.innerHTML = pvAudioHits.map(h => '<div class="pv-over-item">✗ ' + escHtml(h) + '</div>').join('');
+            } else if (pvAudioLoaded) {
+                // 加载完毕（进入游戏）即出结论：无需等用户点击
+                perfVerdict('perfAudioVerdict', '✓ 加载完毕：未自动播放音频（合规）', false);
+                if (list) list.innerHTML = '';
+            } else if (pvAudioGestured) {
+                perfVerdict('perfAudioVerdict', '✓ 正常：点击屏幕前没有播放音频', false);
+                if (list) list.innerHTML = '';
+            } else {
+                perfVerdict('perfAudioVerdict', '检测中…（游戏加载完毕自动出结论）', false);
+            }
+        }
+
+        // 包体分析：扫描整个文件夹，检查所有 html 是否超过 5MB（扫完文件夹自动执行，无需点击预览）
+        function analyzeFolderSize() {
+            const listEl = document.getElementById('perfSizeList');
+            const htmls = allFiles.filter(f => /\.html?$/i.test(f.name || f.relativePath || ''));
+            if (!htmls.length) {
+                perfSet('perfSizeVal', '—');
+                perfVerdict('perfSizeVerdict', '文件夹里没有 html 文件', true);
+                if (listEl) listEl.innerHTML = '';
+                return;
+            }
+            const over = htmls.filter(f => fileSize(f) > SIZE_LIMIT).sort((a, b) => fileSize(b) - fileSize(a));
+            if (over.length) {
+                perfSet('perfSizeVal', over.length + ' 个超标');
+                perfVerdict('perfSizeVerdict', '✗ ' + over.length + '/' + htmls.length + ' 个 html 超过 5MB，需要压缩', true);
+                if (listEl) listEl.innerHTML = over.slice(0, 10).map(f =>
+                    '<div class="pv-over-item">✗ ' + escHtml(f.name) + ' · ' + formatSize(fileSize(f)) + '</div>').join('')
+                    + (over.length > 10 ? '<div class="pv-over-item">…另有 ' + (over.length - 10) + ' 个</div>' : '');
+            } else {
+                perfSet('perfSizeVal', '全部达标');
+                perfVerdict('perfSizeVerdict', '✓ ' + htmls.length + ' 个 html 全部 < 5MB', false);
+                if (listEl) listEl.innerHTML = '';
+            }
+        }
+        function startPerfWatch() {
+            const epoch = ++perfEpoch;
+            const frame = document.getElementById('previewFrame');
+            const t0 = performance.now();
+            let loaded = false, frames = 0, samples = [];
+            // 帧率采样：在预览页面自身的渲染循环里挂 rAF 计数（每秒取一次）
+            const fpsLoop = () => {
+                if (epoch !== perfEpoch) return;
+                let ok = false;
+                try {
+                    const w = frame.contentWindow;
+                    if (w) { w.requestAnimationFrame(fpsLoop); ok = true; frames++; }
+                } catch (e) { /* 跨域无法访问，放弃计数 */ }
+                if (!ok) setTimeout(fpsLoop, 16);
+            };
+            const fpsTimer = setInterval(() => {
+                if (epoch !== perfEpoch) { clearInterval(fpsTimer); return; }
+                if (!loaded || !frames) return;
+                const fps = frames; frames = 0;
+                samples.push(fps);
+                if (samples.length > 15) samples.shift();
+                const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+                const min = Math.min.apply(null, samples);
+                perfSet('perfFpsVal', fps + ' fps');
+                perfSet('perfFpsAvg', String(Math.round(avg)));
+                perfSet('perfFpsMin', String(min));
+                perfSet('perfFpsN', String(samples.length));
+                if (samples.length >= 5) {
+                    if (avg < 58) perfVerdict('perfFpsVerdict', '✗ 帧率不稳定：平均 ' + Math.round(avg) + ' fps（最低 ' + min + '），性能不行，需要优化', true);
+                    else perfVerdict('perfFpsVerdict', '✓ 帧率稳定：平均 ' + Math.round(avg) + ' fps', false);
+                }
+            }, 1000);
+            // 加载时长：轮询预览页，检测到 Cocos 场景运行即视为进入游戏
+            const poll = setInterval(() => {
+                if (epoch !== perfEpoch) { clearInterval(poll); return; }
+                const elapsed = Math.round(performance.now() - t0);
+                let scene = null, hasCC = false;
+                try {
+                    const w = frame.contentWindow;
+                    if (!w) return;
+                    hasCC = !!w.cc;
+                    if (hasCC && w.cc.director && w.cc.director.getScene) scene = w.cc.director.getScene();
+                    else if (!hasCC && w.document && w.document.readyState === 'complete' && w.document.querySelector('canvas') && elapsed > 5000) scene = { fallback: true };
+                } catch (e) {
+                    clearInterval(poll);
+                    perfVerdict('perfLoadVerdict', '无法检测（跨域限制）', true);
+                    return;
+                }
+                if (scene) {
+                    loaded = true;
+                    clearInterval(poll);
+                    perfSet('perfLoadVal', (elapsed / 1000).toFixed(1) + ' s');
+                    if (elapsed > 3000) perfVerdict('perfLoadVerdict', '⚠ 加载时间过长（' + (elapsed / 1000).toFixed(1) + 's > 3s），需要优化', true);
+                    else perfVerdict('perfLoadVerdict', '✓ 加载正常（≤ 3s）', false);
+                    frames = 0; samples = [];
+                    fpsLoop();
+                    return;
+                }
+                if (elapsed > 90000) {
+                    clearInterval(poll);
+                    perfSet('perfLoadVal', '> 90 s');
+                    perfVerdict('perfLoadVerdict', '✗ 加载超时或未检测到进入游戏', true);
+                }
+            }, 250);
+        }
+
+        async function loadPreview() {
+            if (!previewTarget) return;
+            console.log('[预览检查] loadPreview:', previewTarget.name, '| mode:', previewMode, '| url:', (urlWithLang(fileAbsUrl(previewTarget)) || '(空)').slice(0, 120));
+            resetPreviewStatus();
+            fitPreviewStage();
+            perfReset();
+            startPerfWatch();
+            const frame = document.getElementById('previewFrame');
+            const fileUrl = urlWithLang(fileAbsUrl(previewTarget));
+
+            if (fileUrl) {
+                previewMode = fileUrl.indexOf('file://') === 0 ? 'file:// 真实路径' : '本地服务直读';
+                if (previewMode.indexOf('file://') === 0) {
+                    // file:// 模式无法向页面注入探针，音效检测不可用
+                    const ae = document.getElementById('perfAudioVerdict');
+                    if (ae) { ae.textContent = '无法检测（file:// 模式无法注入探针）'; ae.className = 'pv-perf-verdict'; }
+                }
+                frame.src = 'about:blank';
+                setTimeout(() => { frame.src = fileUrl; }, 30);
+                renderPreviewStatus();
+                return;
+            }
+
+            // blob 模式（预览根目录未填时）：注入诊断探针
+            previewMode = 'blob';
+            const src = previewTarget._file;
+            if (!src) { showPvError('文件无 _file 且拼不出预览地址（deliveryBase=' + (deliveryBase || '空') + '，预览根目录=' + (previewRootEl.value.trim() || '空') + '）'); frame.src = 'about:blank'; renderPreviewStatus(); return; }
+            let blob = src;
+            try {
+                const text = await src.text();
+                blob = new Blob([/<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, m => m + PREVIEW_PROBE) : PREVIEW_PROBE + text], { type: 'text/html' });
+            } catch (e) { }
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(blob);
+            frame.src = previewUrl;
+        }
+
+        function closePreviewPane() {
+            previewTarget = null;
+            previewMode = 'blob';
+            const navHint = document.getElementById('pvNavHint');
+            if (navHint) navHint.classList.add('hidden');
+            const frame = document.getElementById('previewFrame');
+            frame.src = 'about:blank';
+            if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+            document.getElementById('previewStage').classList.add('hidden');
+            document.getElementById('pvEmpty').classList.remove('hidden');
+            document.getElementById('pvTitle').textContent = '未选择文件';
+            perfReset();
+            renderPreviewStatus();
+        }
+
+        function openPreview(f) {
+            if (!f) return;
+            console.log('[预览检查] 点击预览:', f.name, '| _file:', !!f._file, '| absPath:', f.absPath || '(无)', '| deliveryBase:', deliveryBase || '(无)');
+            if (IS_ELECTRON) { if (!f.absPath) { showPvError('Electron 模式下该文件没有 absPath，无法预览'); return; } }
+            else if (!f._file && !(deliveryBase && f.relativePath)) { showPvError('文件无内容且无本地服务路由（deliveryBase=' + (deliveryBase || '空') + '，_file=' + !!f._file + '）——预览检查页需通过工具箱打开'); return; } // 本地服务环境走 /delivery/ 路由，无需 _file
+            markLangButtons();
+            previewTarget = f;
+            document.getElementById('pvTitle').textContent = f.name;
+            document.getElementById('previewStage').classList.remove('hidden');
+            document.getElementById('pvEmpty').classList.add('hidden');
+            loadPreview();
+        }
+
+        function openFileInNewTab(f) {
+            if (!f) return;
+            if (IS_ELECTRON) { if (f.absPath) window.native.openPath(f.absPath); return; }
+            const fileUrl = urlWithLang(fileAbsUrl(f));
+            if (!fileUrl) {
+                alert('在新页签打开需要真实路径：通过工具箱打开时本地服务会自动提供；单独双击打开本页时，请在右侧「预览根目录」粘贴交付文件夹的绝对路径');
+                previewRootEl.focus();
+                return;
+            }
+            window.open(fileUrl, '_blank');
+        }
+
+        function setPreviewOrientation(o) {
+            previewOrientation = o;
+            loadPreview();
+        }
+        document.getElementById('btnOrientationPortrait').addEventListener('click', () => setPreviewOrientation('portrait'));
+        document.getElementById('btnOrientationLandscape').addEventListener('click', () => setPreviewOrientation('landscape'));
+        document.getElementById('btnPreviewReload').addEventListener('click', loadPreview);
+        document.getElementById('btnPreviewNewTab').addEventListener('click', () => { if (previewTarget) openFileInNewTab(previewTarget); });
+        window.addEventListener('resize', () => { if (previewTarget) fitPreviewStage(); });
+
+        // ========== 文件树（渠道文件夹 + 每个渠道的文件子列表）==========
+        const collapsedDirs = new Set();
+        let currentRoot = null;   // 当前文件树根（供全部展开/收起用）
+        let refreshTree = null;   // 当前刷新回调
+        const CHAIN_SEP = '';
+
+        function buildFileTree(files) {
+            const root = { path: null, name: '', dirs: new Map(), files: [] };
+            files.forEach(f => {
+                const parts = String(f.relativePath || f.name).split('/').filter(s => s !== '');
+                parts.pop();
+                let node = root;
+                parts.forEach((seg, i) => {
+                    const p = parts.slice(0, i + 1).join('/');
+                    if (!node.dirs.has(seg)) node.dirs.set(seg, { path: p, name: seg, dirs: new Map(), files: [] });
+                    node = node.dirs.get(seg);
+                });
+                node.files.push(f);
+            });
+            return root;
+        }
+
+        function treeStats(node) {
+            let count = node.files.length, size = 0;
+            node.files.forEach(f => { size += fileSize(f); });
+            node.dirs.forEach(d => { const s = treeStats(d); count += s.count; size += s.size; });
+            return { count, size };
+        }
+
+        function collectDirPaths(node, out = []) {
+            node.dirs.forEach((d) => { out.push(d.path); collectDirPaths(d, out); });
+            return out;
+        }
+
+        // 包体大小检测：单文件需 < 5MB，超标红色标出
+        const SIZE_LIMIT = 5 * 1024 * 1024;
+
+        function renderFileList() {
+            const el = document.getElementById('fileList');
+            if (!allFiles.length) {
+                el.innerHTML = '<div style="color:#98a1ab;padding:10px 4px">选择或拖入交付文件夹后，这里会列出渠道文件夹和每个渠道的文件子列表</div>';
+                document.getElementById('fileSummary').textContent = '';
+                document.getElementById('treeHint').textContent = '';
+                analyzeFolderSize();
+                return;
+            }
+            const root = buildFileTree(allFiles);
+            const dirCount = collectDirPaths(root).length;
+            const overCount = allFiles.filter(f => fileSize(f) > SIZE_LIMIT).length;
+            const rows = [];
+
+            const pushFile = (f, chain) => {
+                const size = fileSize(f);
+                const over = size > SIZE_LIMIT;
+                const canPreview = /\.html?$/i.test(f.name) && (f._file || f.absPath || (deliveryBase && f.relativePath));
+                const openBtn = canPreview
+                    ? `<button class="btn btn-outline btn-sm" data-open="${idxOf.get(f)}">👁 预览</button>`
+                    + `<button class="btn btn-outline btn-sm" style="margin-left:4px" data-newtab="${idxOf.get(f)}">↗ 页签</button>`
+                    : '<span style="color:#ccc">—</span>';
+                rows.push(`<tr data-chain="${chain.join(CHAIN_SEP)}">
+      <td style="padding-left:${8 + chain.length * 18}px"><span class="file-name"${over ? ' style="color:#e74c3c"' : ''}>${escHtml(f.name)}</span>${over ? '<span class="size-badge-over">超 5M</span>' : ''}</td>
+      <td style="white-space:nowrap"${over ? ' class="size-over"' : ''}>${formatSize(size)}</td>
+      <td style="white-space:nowrap">${openBtn}</td>
+    </tr>`);
+            };
+
+            const walk = (node, chain) => {
+                [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach(dir => {
+                    const st = treeStats(dir);
+                    const collapsed = collapsedDirs.has(dir.path);
+                    rows.push(`<tr class="tree-dir" data-toggle="${escHtml(dir.path)}" data-chain="${chain.join(CHAIN_SEP)}">
+        <td colspan="3" style="padding-left:${4 + chain.length * 18}px"><span class="tree-caret">${collapsed ? '▸' : '▾'}</span>📁 <strong>${escHtml(dir.name)}</strong><span class="tree-meta">${st.count} 个文件 · ${formatSize(st.size)}</span></td>
+      </tr>`);
+                    walk(dir, chain.concat(dir.path));
+                });
+                node.files.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(f => pushFile(f, chain));
+            };
+            const idxOf = new Map();
+            allFiles.forEach((f, i) => idxOf.set(f, i));
+            walk(root, []);
+
+            el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>名称</th><th>大小</th><th>操作</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+            document.getElementById('fileSummary').textContent = `${dirCount} 个渠道文件夹 · ${allFiles.length} 个文件` + (overCount ? ` · ${overCount} 个超 5M` : '');
+            document.getElementById('treeHint').textContent = '（点击文件夹行可折叠）';
+            analyzeFolderSize();
+
+            const refresh = () => {
+                el.querySelectorAll('tr[data-chain]').forEach(tr => {
+                    const chain = tr.dataset.chain ? tr.dataset.chain.split(CHAIN_SEP) : [];
+                    tr.hidden = chain.some(p => collapsedDirs.has(p));
+                });
+                el.querySelectorAll('[data-toggle]').forEach(tr => {
+                    tr.querySelector('.tree-caret').textContent = collapsedDirs.has(tr.dataset.toggle) ? '▸' : '▾';
+                });
+            };
+            el.querySelectorAll('[data-toggle]').forEach(tr => {
+                tr.addEventListener('click', () => {
+                    const p = tr.dataset.toggle;
+                    if (collapsedDirs.has(p)) collapsedDirs.delete(p); else collapsedDirs.add(p);
+                    refresh();
+                });
+            });
+            // 展开全部 / 收起全部：按钮在静态 HTML 里（不在本容器内），外部绑定只做一次
+            refreshTree = refresh;
+            currentRoot = root;
+
+            el.querySelectorAll('[data-open]').forEach(btn => {
+                btn.addEventListener('click', e => { e.stopPropagation(); openPreview(allFiles[+btn.dataset.open]); });
+            });
+            el.querySelectorAll('[data-newtab]').forEach(btn => {
+                btn.addEventListener('click', e => { e.stopPropagation(); openFileInNewTab(allFiles[+btn.dataset.newtab]); });
+            });
+            refresh();
+        }
+
+        // 展开全部 / 收起全部（静态按钮，绑定一次）
+        document.getElementById('btnTreeExpand').addEventListener('click', () => {
+            collapsedDirs.clear();
+            if (refreshTree) refreshTree();
+        });
+        document.getElementById('btnTreeCollapse').addEventListener('click', () => {
+            collapsedDirs.clear();
+            if (currentRoot) collectDirPaths(currentRoot).forEach(p => collapsedDirs.add(p));
+            if (refreshTree) refreshTree();
+        });
+    </script>
+</body>
+
+</html>

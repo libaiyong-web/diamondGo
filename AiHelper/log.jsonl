@@ -5,3 +5,4 @@
 {"d":"2026-12-28","k":"问题修复","t":"托盘固定4×5，与第一关共用格位及尺寸；30/20库存实测后续通关。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Config/PlayableGameConfig.ts"]}
 {"d":"2026-12-28","k":"问题修复","t":"托盘按原图槽内区域定位，三关共用，实测第一及第二关。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Config/PlayableGameConfig.ts"]}
 {"d":"2026-12-28","k":"文档更新","t":"同步 20 关、连续收集、结算反馈、原生分辨率和四渠道导出说明。","f":["README.md","AiHelper/GAME_SPEC.md","Tools/DiamondPack.md"]}
+{"d":"2026-12-28","k":"文档更新","t":"纳入两个 Creator 项目扩展和工具箱随附依赖，更新环境说明。","f":["README.md",".gitignore","extensions"]}
