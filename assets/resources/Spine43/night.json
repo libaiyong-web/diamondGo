@@ -1,0 +1,139 @@
+{
+"skeleton": {
+	"hash": "lB4KGW80vjM",
+	"spine": "4.3.26",
+	"x": -81.397,
+	"y": -44,
+	"width": 162.397,
+	"height": 88.39697,
+	"images": null,
+	"audio": null
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "all", "parent": "root" },
+	{ "name": "move", "parent": "all", "x": 37 }
+],
+"slots": [
+	{ "name": "night", "bone": "all", "attachment": "night" },
+	{ "name": "day", "bone": "all", "attachment": "day" },
+	{ "name": "moon", "bone": "move", "attachment": "moon" },
+	{ "name": "sun", "bone": "move", "attachment": "sun" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"day": {
+				"day": { "x": -0.3970032, "y": 0.3969727, "width": 162, "height": 88 }
+			},
+			"moon": {
+				"moon": { "width": 76, "height": 76 }
+			},
+			"night": {
+				"night": { "width": 162, "height": 88 }
+			},
+			"sun": {
+				"sun": { "width": 76, "height": 76 }
+			}
+		}
+	}
+],
+"animations": {
+	"day2night": {
+		"slots": {
+			"day": {
+				"rgba": [
+					{
+						"color": "ffffffff",
+						"curve": [ 0.1993681, 1, 0.06603476, 1, 0.1993681, 1, 0.06603476, 1, 0.1993681, 1, 0.06603476, 1, 0.1993681, 1, 0.06603476, 0 ]
+					},
+					{ "time": 0.2666667, "color": "ffffff00" }
+				]
+			},
+			"sun": {
+				"rgba": [
+					{
+						"color": "ffffffff",
+						"curve": [ 0.1993681, 1, 0.06603476, 1, 0.1993681, 1, 0.06603476, 1, 0.1993681, 1, 0.06603476, 1, 0.1993681, 1, 0.06603476, 0 ]
+					},
+					{ "time": 0.2666667, "color": "ffffff00" }
+				]
+			}
+		},
+		"bones": {
+			"move": {
+				"translate": [
+					{
+						"curve": [ 0.03191153, 0, 0.06097946, -74, 0.03191153, 0, 0.06097946, 0 ]
+					},
+					{ "time": 0.2666667, "x": -74 }
+				]
+			}
+		}
+	},
+	"day_idle": {
+		"slots": {
+			"sun": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				]
+			}
+		}
+	},
+	"night2day": {
+		"slots": {
+			"day": {
+				"rgba": [
+					{
+						"color": "ffffff00",
+						"curve": [ 0.20758294, 1, 0.06034755, 1, 0.20758294, 1, 0.06034755, 1, 0.20758294, 1, 0.06034755, 1, 0.20758294, 0, 0.06034755, 1 ]
+					},
+					{ "time": 0.2666667, "color": "ffffffff" }
+				]
+			},
+			"sun": {
+				"rgba": [
+					{
+						"color": "ffffff00",
+						"curve": [ 0.20758294, 1, 0.06034755, 1, 0.20758294, 1, 0.06034755, 1, 0.20758294, 1, 0.06034755, 1, 0.20758294, 0, 0.06034755, 1 ]
+					},
+					{ "time": 0.2666667, "color": "ffffffff" }
+				]
+			}
+		},
+		"bones": {
+			"move": {
+				"translate": [
+					{
+						"x": -74,
+						"curve": [ 0.03380727, -74, 0.04897314, 0, 0.03380727, 0, 0.04897314, 0 ]
+					},
+					{ "time": 0.2666667 }
+				]
+			}
+		}
+	},
+	"night_idle": {
+		"slots": {
+			"day": {
+				"rgba": [
+					{ "color": "ffffff00" }
+				]
+			},
+			"sun": {
+				"rgba": [
+					{ "color": "ffffff00" }
+				]
+			}
+		},
+		"bones": {
+			"move": {
+				"translate": [
+					{ "x": -74 }
+				]
+			}
+		}
+	}
+}
+}

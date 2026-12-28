@@ -1,0 +1,50 @@
+# GAME_SPEC · 当前玩法规格书（实例层）
+
+> Cocos Creator 3.8.8 Web Mobile。内置 20 关，单包选择 1～4 个不同关卡。构建方法见 [README](../README.md)。
+
+## 一、玩法与反馈
+
+- 横竖屏都保持棋盘在上、发射器和托盘在下。无顶部关卡栏、暂停及底部锁位。画布按实际输出像素绘制，密度上限 3 倍，长边上限 4096。
+- 第 1 关先点黄再点蓝，黄色收集期间就能点蓝；两组就位后确认并发射。第 2～20 关按同色连通区域收集，允许收集期间连续点击；已匹配格、空格和未解锁格不参与。每个托盘 4×5，库存与在途合计最多 20 颗，已分配的目标不能重复占用。
+- 问号由相邻收集揭开，冰块按落位数量解锁。提示依据当前局面和可行路线计算。满盘无路可走时失败，允许重试本关。完成后按选关顺序自动切换，SDK 总进度累计，最终胜利页不提供重玩。
+- 开局先展示完整图案再打乱，不播放开局音效。最后一颗落位 0.2 秒后开始闪星波浪并播放通关音效；第 5 关起在波浪结束 0.55 秒后播放撒花音效。Good 等评价共用 3 秒冷却，声音和特效一起抑制。
+- 震动仅在浏览器允许时尝试。收集、落位轻震；无空托盘、破冰、单色完成加强；第 5 关起波浪回落触发。避免重叠，不支持或拒绝时不阻塞玩法。实际震感取决于系统及广告容器。
+- 胜利页使用 Diamond Go 图标、标题、多语言文案和安装按钮，简中为「解锁更多精美图案」「免费安装」。预览不跳商店，渠道包走 SDK。颜色以 ArtSource/Official 的宝石图鉴和 JSON 为准，保留 Spine 许可。
+
+## 二、当前场景结构（`assets/scene.scene`）
+
+- `GameConfig`：挂 `GameConfig`（`@executionOrder(-100)`）、`PlayableGameConfig`（`@executionOrder(-90)`）
+- `MainGame`：挂 `GameManager`
+  - `MainGame/Managers`：`PrefabPoolManager`、`AudioManager`（挂 `GameAudioManager`）、`PuzzleGameManager`
+- `Canvas`：挂 `UITransform`、`Canvas`、`Widget`、`UIManager`、`PlayableUI`（`ctaRootNode` → `Canvas/logo`）
+  - `Camera`（唯一 2D 主相机，`ClearFlags = SOLID_COLOR`）
+  - `GameRoot`（2D 棋盘/玩法根节点，已挂 `BoardFit2D`）
+  - `UIRoot`（局内 HUD / 提示 / 引导层，可按需建节点挂 `GuideHand2D`）
+  - `Effect`（2D 特效层，绑在 `UIManager.effectNode`）
+  - `logo`（框架占位，运行时隐藏）
+  - `ui_fail`（结束界面 `winBtn` / `wonBtn`，默认隐藏）
+
+---
+
+## 三、Game 层模块
+
+| 模块 | 路径 | 职责 |
+|------|------|------|
+| `PlayableGameConfig` | `Game/Config/PlayableGameConfig.ts` | 试玩配置（自动转化步数、失败重试、闲置提示延迟及后续关卡数值） |
+| `PuzzleGameManager` | `Game/Manager/PuzzleGameManager.ts` | 主流程，驱动 Manager/DiamondRound.ts（GameRoot 运行时 Sprite + Web Canvas 动态纹理，接管 BoardFit2D 和 Widget 布局）（`startGame` / `completeGuide` / `recordStep` / `retryGame` / `triggerWin` / `triggerLose`） |
+| `ColorStage` | `Game/Manager/ColorStage.ts` | 收集、目标预留、库存、提示路线与死局判断 |
+| `DiamondRound` | `Game/Manager/DiamondRound.ts` | 关卡调度、画布绘制、交互、震动与结算 |
+| `DiamondIce` | `Game/Manager/DiamondIce.ts` | 冰块计数和碎裂表现 |
+| `DiamondSound` | `Game/Manager/DiamondSound.ts` | 音效、静音、评价冷却 |
+| `PlayableUI` | `Game/UI/PlayableUI.ts` | 多语言、进度、CTA 和 SDK 结算 |
+
+## 四、本局消息与预制体 ID
+
+- **消息**：当前仅使用框架内置 `SCREEN_RESIZE`（无新增本局消息）。
+- **预制体 ID**：`GameConfig.prefabConfigs` 与 `PrefabPoolManager.prefabArray` 均为空，仅保留 `GamePrefabID.NONE` 占位。
+
+---
+
+## 五、跨会话待办手工（做完即删）
+
+- 无

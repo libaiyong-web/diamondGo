@@ -1,0 +1,15 @@
+anim_fx_hand.png
+size:655,595
+filter:Linear,Linear
+arrow
+bounds:204,33,155,169
+offsets:8,8,170,177
+frame1
+bounds:2,2,200,200
+hand_idle
+bounds:344,266,309,327
+hand_scale_up
+bounds:2,204,340,389
+ring
+bounds:361,61,203,203
+offsets:6,6,215,215

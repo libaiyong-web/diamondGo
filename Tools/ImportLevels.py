@@ -1,0 +1,33 @@
+from pathlib import Path as P
+from collections import Counter
+import json,zipfile,shutil,uuid
+root=P(__file__).resolve().parents[1]
+out=root/'assets/resources/03_Textures/FirstStage'
+art=root/'assets/LevelPreviews/Art'
+source=next((root/'ArtSource/Official').glob('*资源'))
+z=zipfile.ZipFile(root/'ArtSource/Official/Levels.zip')
+def put(path,content,model):
+ if path.exists():
+  assert path.read_bytes()==content or (path.suffix=='.json' and json.loads(path.read_bytes())==json.loads(content)),path
+  return
+ s=model.with_name(model.name+'.meta').read_text()
+ new=str(uuid.uuid5(uuid.NAMESPACE_URL,'diamond-go/'+str(path.relative_to(root))))
+ meta=s.replace(json.loads(s)['uuid'],new).replace('"'+model.stem+'"','"'+path.stem+'"')
+ path.with_name(path.name+'.meta').write_text(meta)
+ path.write_bytes(content)
+colors=set(); special=Counter()
+for i in range(1,21):
+ name=f'stage{i}.json'; raw=z.read('Levels/'+name);d=json.loads(raw)
+ for k in ['grid','jewel']:
+  assert len(d[k])==d['height'] and all(len(row)==d['width'] for row in d[k]),i
+ g,j=[sum(d[k],[]) for k in ['grid','jewel']]
+ assert Counter(g)==Counter(j) and all(bool(x)==bool(y) for x,y in zip(g,j)) and g!=j,i
+ colors.update(g);special.update(k for k in ('item01','item02','item03','item04') if d.get(k))
+ put(out/name,raw,out/'stage3.json')
+for i in sorted(colors-{0}):
+ for t in ['Tile_{}','Block_{}','Block_{}_Collapsed','plate_{}','{}']:
+  name=t.format(f'{i:02}')+'.png';template=t.format('09')+'.png'
+  f=next(source.glob('03*/*/'+name))
+  put(out/name,f.read_bytes(),out/template)
+  if t.startswith(('Tile','Block')):put(art/name,f.read_bytes(),art/template)
+print('20 levels',sorted(colors),special)

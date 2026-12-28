@@ -1,0 +1,33 @@
+# Diamond Go · 大炮拼豆试玩广告
+
+Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scene.scene)。内置第 1～20 关，可选 1～4 个不同关卡，按指定顺序导出一个试玩广告。
+
+## 预览
+
+1. 用 Creator 3.8.8 打开项目，等待资源导入，打开入口场景并启动浏览器预览。
+2. 在实际预览地址后加 `?stage=17` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～20 关运行。已导出的选关包以打包顺序为准。
+3. [assets/LevelPreviews](assets/LevelPreviews) 中的 20 个预制体仅供编辑器查看布局。运行时读取 [关卡 JSON](assets/resources/03_Textures/FirstStage)，改预制体不会改变玩法。
+
+## 构建与交付
+
+在 macOS 项目根目录执行。需要 Node.js、rsync、安装在 `/Applications/Cocos/Creator/3.8.8` 的 Creator，以及本机已安装依赖的 `extensions/playable工具箱`。扩展按项目约定不入库，新机器需另行安装同版工具箱。构建脚本在试玩目录下创建工程副本，不直接裁剪源码。
+
+```bash
+# 修改代码、素材或关卡后先重建底包
+bash Tools/DiamondBuild.sh
+# 示例：第 17 关单关预览
+node Tools/DiamondPack.cjs 17 build/单关试玩/DiamondGo-Level17.html
+# 示例：按 1 → 2 → 3 导出四渠道
+node Tools/DiamondChannels.cjs 1,2,3 build/四渠道/Level01-03 all
+```
+
+- [网站接入及单关批量导出](Tools/DiamondPack.md) · [渠道参数](Tools/DiamondChannels.md)。网站与本机共用底包和渠道脚本。已下载的旧文件不会自动更新。
+- AppLovin、Unity、Mintegral 交付单 HTML；Google 交付含 index.html 的 ZIP。目标每个成品不超过 4,000,000 字节，发布前复核实际大小。
+- 商店链接见 [playable.config.json](playable.config.json)。Android 使用 Diamond Go 的 Google Play 地址，**iOS 暂用同一地址**；正式 iOS 链接提供后替换并重新导出。
+- 交付目录只留成品。底包、校验和、日志及本地备份放在 build/.记录/，不提交 Git。原始素材包、真机录像、Android SDK 另行保管；现有关卡运行资源已在 assets 中。
+
+## 回归检查
+
+验证第 1 关双色教学、第 2 关多托盘连点、第 5 关起的结算、第 17 关安装按钮，以及冰块和问号关卡。检查横竖屏、引导、托盘上限、音效、震动降级和多语言。预览点击安装只提示，不跳商店；投放包另用渠道环境验证 SDK。桌面模拟不代表手机帧率或实际震感。
+
+开发前阅读 [项目约定](AGENTS.md)、[协作流程](AiHelper/AI_START.md) 和 [玩法规格](AiHelper/GAME_SPEC.md)。

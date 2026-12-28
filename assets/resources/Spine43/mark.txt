@@ -1,0 +1,7 @@
+anim_fx_mark.png
+	size: 209, 144
+	filter: Linear, Linear
+base
+	bounds: 2, 2, 140, 140
+mark
+	bounds: 144, 53, 63, 89

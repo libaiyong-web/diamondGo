@@ -1,0 +1,14 @@
+{
+  "name": "playable-puzzle-template",
+  "type": "2d",
+  "version": "unknow",
+  "uuid": "a1627b58-8a1b-48ec-90ae-d5dc3b85ce1b",
+  "creator": {
+    "version": "3.8.8"
+  },
+  "description": "",
+  "pink": {
+    "uuid": "d5c24b2f-ed9c-4863-a7da-c2e0c86e1e36",
+    "version": "1.127.0"
+  }
+}

@@ -1,0 +1,21 @@
+# DiamondGo 试玩开发
+
+## 自动浏览器验证
+
+遇到卡顿、加载慢、白屏、请求异常，或修改影响加载、渲染、交互、资源或预览时，主动读取并执行 `~/.codex/skills/playable-perf/SKILL.md`，调用 Chrome DevTools MCP（`chrome-devtools`），无需用户点名。纯文档、静态咨询、无关变更或用户明确不运行时跳过。
+
+- 常规改动完成后，在隔离 Chrome 中复测受影响路径，检查控制台和网络；性能优化先录基线，再同条件复测。
+- 从 Cocos 或本地服务确认预览地址；按改动验证开局、有效操作、进度变化、重试或结算。区分开发预览和投放包，不自动打包。
+- 回复说明实测结果及未测项。工具或预览不可用时说明阻塞，不把静态检查当实测。不因此发布、覆盖导出或修改额外文件。
+
+## 项目约定
+每次先读 AiHelper/AI_START.md。玩法以本工程 AiHelper/GAME_SPEC.md 为准，不沿用其他项目的关卡、商店链接或 CTA 触发条件。
+网页自动化只用 chrome-devtools MCP（Chrome for Testing + --isolated）。如必须独立启动 Playwright 或 Puppeteer，只用 executablePath="/Users/lowe/.codex/cft/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"，使用独立临时用户目录，测试后关闭自建实例。不可用时报告，不回退到日常 Chrome 或使用其用户数据。
+
+## 打包交付（与 002 一致）
+- build/Trial 等交付目录只放最终成品（HTML 或投放平台要求的 ZIP），保留已有成品。
+- 日志、校验、测试记录和临时配置放在 build/.记录/对应目录名/，可复用脚本放 Tools/。工作文件均留在试玩文件夹内。
+- 每次交付前检查目录内容并校验成品 SHA256。
+
+## 颜色标准
+关卡、预制体和新素材以 ArtSource/Official/DiamondGo_宝石图鉴.html 为准，对照表为同目录 DiamondGo_colors.json。0 是空位，1–34 按图鉴编号匹配，不从高光或阴影取色。

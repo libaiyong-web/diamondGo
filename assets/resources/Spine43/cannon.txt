@@ -1,0 +1,347 @@
+anim_fx_cannon.png
+	size: 1539, 776
+	filter: Linear, Linear
+body_01
+	bounds: 2, 98, 133, 133
+body_02
+	bounds: 136, 237, 133, 133
+body_03
+	bounds: 137, 102, 133, 133
+body_04
+	bounds: 150, 439, 133, 133
+body_05
+	bounds: 271, 246, 133, 133
+body_06
+	bounds: 272, 111, 133, 133
+body_07
+	bounds: 158, 641, 133, 133
+body_08
+	bounds: 285, 448, 133, 133
+body_09
+	bounds: 406, 255, 133, 133
+body_10
+	bounds: 407, 120, 133, 133
+body_11
+	bounds: 293, 641, 133, 133
+body_12
+	bounds: 428, 641, 133, 133
+body_13
+	bounds: 420, 448, 133, 133
+body_14
+	bounds: 563, 641, 133, 133
+body_15
+	bounds: 555, 448, 133, 133
+body_16
+	bounds: 698, 641, 133, 133
+body_17
+	bounds: 541, 255, 133, 133
+body_18
+	bounds: 690, 448, 133, 133
+body_19
+	bounds: 833, 641, 133, 133
+body_20
+	bounds: 542, 120, 133, 133
+body_21
+	bounds: 676, 255, 133, 133
+body_22
+	bounds: 825, 448, 133, 133
+body_23
+	bounds: 968, 641, 133, 133
+body_24
+	bounds: 677, 120, 133, 133
+body_25
+	bounds: 811, 255, 133, 133
+body_26
+	bounds: 960, 448, 133, 133
+body_27
+	bounds: 1103, 641, 133, 133
+body_28
+	bounds: 812, 120, 133, 133
+body_29
+	bounds: 946, 255, 133, 133
+body_30
+	bounds: 1095, 448, 133, 133
+body_31
+	bounds: 947, 120, 133, 133
+body_32
+	bounds: 1081, 255, 133, 133
+body_33
+	bounds: 1082, 120, 133, 133
+body_34
+	bounds: 1216, 255, 133, 133
+brow_l
+	bounds: 56, 3, 27, 10
+	offsets: 1, 1, 29, 12
+brow_r
+	bounds: 84, 16, 26, 10
+	offsets: 1, 1, 28, 12
+eyaball_l
+	bounds: 2, 7, 19, 28
+	offsets: 1, 1, 21, 30
+	rotate: 90
+fire1
+	bounds: 2, 574, 154, 200
+	offsets: 16, 0, 200, 200
+fire4
+	bounds: 2, 372, 146, 200
+	offsets: 24, 0, 200, 200
+light_l
+	bounds: 85, 7, 5, 7
+	offsets: 1, 1, 7, 9
+muzzle_01
+	bounds: 2, 28, 112, 68
+muzzle_02
+	bounds: 116, 28, 112, 68
+muzzle_03
+	bounds: 230, 32, 112, 68
+muzzle_04
+	bounds: 344, 41, 112, 68
+muzzle_05
+	bounds: 458, 6, 112, 68
+	rotate: 90
+muzzle_06
+	bounds: 528, 6, 112, 68
+	rotate: 90
+muzzle_07
+	bounds: 598, 6, 112, 68
+	rotate: 90
+muzzle_08
+	bounds: 668, 6, 112, 68
+	rotate: 90
+muzzle_09
+	bounds: 738, 6, 112, 68
+	rotate: 90
+muzzle_10
+	bounds: 808, 6, 112, 68
+	rotate: 90
+muzzle_11
+	bounds: 878, 6, 112, 68
+	rotate: 90
+muzzle_12
+	bounds: 948, 6, 112, 68
+	rotate: 90
+muzzle_13
+	bounds: 1018, 6, 112, 68
+	rotate: 90
+muzzle_14
+	bounds: 1230, 469, 112, 68
+	rotate: 90
+muzzle_15
+	bounds: 1268, 399, 112, 68
+muzzle_16
+	bounds: 1238, 662, 112, 68
+	rotate: 90
+muzzle_17
+	bounds: 1276, 592, 112, 68
+muzzle_18
+	bounds: 1308, 662, 112, 68
+	rotate: 90
+muzzle_19
+	bounds: 1378, 662, 112, 68
+	rotate: 90
+muzzle_20
+	bounds: 1300, 478, 112, 68
+	rotate: 90
+muzzle_21
+	bounds: 1370, 478, 112, 68
+	rotate: 90
+muzzle_22
+	bounds: 1390, 592, 112, 68
+muzzle_23
+	bounds: 1448, 662, 112, 68
+	rotate: 90
+muzzle_24
+	bounds: 1088, 6, 112, 68
+	rotate: 90
+muzzle_25
+	bounds: 1158, 6, 112, 68
+	rotate: 90
+muzzle_26
+	bounds: 1217, 141, 112, 68
+	rotate: 90
+muzzle_27
+	bounds: 1228, 27, 112, 68
+	rotate: 90
+muzzle_28
+	bounds: 1287, 141, 112, 68
+	rotate: 90
+muzzle_29
+	bounds: 1351, 285, 112, 68
+	rotate: 90
+muzzle_30
+	bounds: 1382, 408, 112, 68
+muzzle_31
+	bounds: 1440, 478, 112, 68
+	rotate: 90
+muzzle_32
+	bounds: 1421, 294, 112, 68
+	rotate: 90
+muzzle_33
+	bounds: 1421, 180, 112, 68
+	rotate: 90
+muzzle_34
+	bounds: 1415, 66, 112, 68
+	rotate: 90
+sad_l
+	bounds: 56, 15, 26, 11
+	offsets: 1, 1, 28, 13
+shadow
+	bounds: 2, 233, 137, 132
+	offsets: 7, 4, 150, 140
+	rotate: 90
+shoot_l
+	bounds: 32, 2, 24, 22
+	offsets: 1, 1, 26, 24
+	rotate: 90
+side_l_01
+	bounds: 150, 381, 41, 56
+side_l_02
+	bounds: 193, 381, 41, 56
+side_l_03
+	bounds: 236, 381, 41, 56
+side_l_04
+	bounds: 279, 381, 41, 56
+side_l_05
+	bounds: 158, 583, 41, 56
+side_l_06
+	bounds: 201, 583, 41, 56
+side_l_07
+	bounds: 244, 583, 41, 56
+side_l_08
+	bounds: 287, 583, 41, 56
+side_l_09
+	bounds: 322, 390, 41, 56
+side_l_10
+	bounds: 365, 390, 41, 56
+side_l_11
+	bounds: 408, 390, 41, 56
+side_l_12
+	bounds: 330, 583, 41, 56
+side_l_13
+	bounds: 373, 583, 41, 56
+side_l_14
+	bounds: 416, 583, 41, 56
+side_l_15
+	bounds: 459, 583, 41, 56
+side_l_16
+	bounds: 502, 583, 41, 56
+side_l_17
+	bounds: 545, 583, 41, 56
+side_l_18
+	bounds: 451, 390, 41, 56
+side_l_19
+	bounds: 494, 390, 41, 56
+side_l_20
+	bounds: 537, 390, 41, 56
+side_l_21
+	bounds: 588, 583, 41, 56
+side_l_22
+	bounds: 631, 583, 41, 56
+side_l_23
+	bounds: 674, 583, 41, 56
+side_l_24
+	bounds: 580, 390, 41, 56
+side_l_25
+	bounds: 623, 390, 41, 56
+side_l_26
+	bounds: 666, 390, 41, 56
+side_l_27
+	bounds: 717, 583, 41, 56
+side_l_28
+	bounds: 760, 583, 41, 56
+side_l_29
+	bounds: 803, 583, 41, 56
+side_l_30
+	bounds: 709, 390, 41, 56
+side_l_31
+	bounds: 752, 390, 41, 56
+side_l_32
+	bounds: 795, 390, 41, 56
+side_l_33
+	bounds: 846, 583, 41, 56
+side_l_34
+	bounds: 889, 583, 41, 56
+side_r_01
+	bounds: 932, 583, 41, 56
+side_r_02
+	bounds: 838, 390, 41, 56
+side_r_03
+	bounds: 881, 390, 41, 56
+side_r_04
+	bounds: 924, 390, 41, 56
+side_r_05
+	bounds: 975, 583, 41, 56
+side_r_06
+	bounds: 1018, 583, 41, 56
+side_r_07
+	bounds: 1061, 583, 41, 56
+side_r_08
+	bounds: 967, 390, 41, 56
+side_r_09
+	bounds: 1010, 390, 41, 56
+side_r_10
+	bounds: 1053, 390, 41, 56
+side_r_11
+	bounds: 1104, 583, 41, 56
+side_r_12
+	bounds: 1147, 583, 41, 56
+side_r_13
+	bounds: 1190, 583, 41, 56
+side_r_14
+	bounds: 1096, 390, 41, 56
+side_r_15
+	bounds: 1139, 390, 41, 56
+side_r_16
+	bounds: 1182, 390, 41, 56
+side_r_17
+	bounds: 1225, 390, 41, 56
+side_r_18
+	bounds: 1233, 583, 41, 56
+side_r_19
+	bounds: 1496, 420, 41, 56
+side_r_20
+	bounds: 1496, 362, 41, 56
+side_r_21
+	bounds: 1491, 304, 41, 56
+side_r_22
+	bounds: 1491, 246, 41, 56
+side_r_23
+	bounds: 1491, 188, 41, 56
+side_r_24
+	bounds: 1491, 130, 41, 56
+side_r_25
+	bounds: 1357, 242, 41, 56
+	rotate: 90
+side_r_26
+	bounds: 1357, 199, 41, 56
+	rotate: 90
+side_r_27
+	bounds: 1357, 156, 41, 56
+	rotate: 90
+side_r_28
+	bounds: 1485, 72, 41, 56
+side_r_29
+	bounds: 1485, 14, 41, 56
+side_r_30
+	bounds: 1357, 113, 41, 56
+	rotate: 90
+side_r_31
+	bounds: 1298, 98, 41, 56
+	rotate: 90
+side_r_32
+	bounds: 1356, 70, 41, 56
+	rotate: 90
+side_r_33
+	bounds: 1298, 55, 41, 56
+	rotate: 90
+side_r_34
+	bounds: 1356, 27, 41, 56
+	rotate: 90
+tear_l
+	bounds: 401, 9, 30, 55
+	offsets: 1, 1, 32, 57
+	rotate: 90
+tear_r
+	bounds: 344, 8, 31, 55
+	offsets: 1, 1, 33, 57
+	rotate: 90
