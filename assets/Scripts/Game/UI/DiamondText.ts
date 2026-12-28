@@ -4,8 +4,8 @@ const { ccclass, property } = _decorator;
 export function locale(tag: string) {
     const parts = tag.toUpperCase().replace(/-/g,'_').split('_');
     if (parts[0] !== 'ZH') return parts[0];
-    if (parts.includes('HANS')) return 'ZH_CN';
-    return parts.some(v => ['HANT','TW','HK','MO'].includes(v)) ? 'ZH_TW' : 'ZH_CN';
+    if (parts.indexOf('HANS') !== -1) return 'ZH_CN';
+    return parts.some(v => ['HANT', 'TW', 'HK', 'MO'].indexOf(v) !== -1) ? 'ZH_TW' : 'ZH_CN';
 }
 
 const language = locale(new URLSearchParams(location.search).get('lang') || navigator.language || 'en');
