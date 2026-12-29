@@ -429,7 +429,8 @@ export class ColorStage {
     }
 
     private plan:number[]=[];
-    private search:Generator<void,number[],unknown>|null=null;
+    // null starts a search, false caches an exhausted search until commit().
+    private search:Generator<void,number[],unknown>|null|false=null;
 
     private solves(path:number[]){
         const b=this.preview();
@@ -486,11 +487,16 @@ export class ColorStage {
     hintIndex(){
         if(this.held||this.complete||this.stuck)return -1;
         if(!this.plan.length){
-            if(!this.search)this.search=this.recover();
+            if(this.search===false)return -1;
+            if(this.search===null)this.search=this.recover();
             const deadline=performance.now()+2;
             do{
                 const result=this.search.next();
-                if(result.done){this.plan=result.value;break;}
+                if(result.done){
+                    this.plan=result.value;
+                    this.search=false;
+                    break;
+                }
             }while(performance.now()<deadline);
         }
         return this.plan.length?this.plan[0]:-1;
