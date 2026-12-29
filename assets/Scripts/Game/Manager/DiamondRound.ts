@@ -686,11 +686,10 @@ export class DiamondRound {
             c.save();c.globalAlpha=.55;
             this.image('GlassCover_Frost_261218',x,y,w,h);
             c.restore();
-            this.sliced('img_bolizhao_kuang',x,y,w,h,12,Math.min(12,u*.4));
+            // Keep the full rounded corners of the 277px frame outside the stretch bands.
+            this.sliced('img_bolizhao_kuang',x,y,w+4,h+4,52,Math.min(22,u*.55));
             const size=Math.min(46,w*.45,h*.8);
-            this.image('GlassCover_Label_261218',x,y,size*2,size);
-            this.image('Block_'+color(r.color),x-size*.48,y,size*.74);
-            this.label(String(cover.left),x+size*.36,y,size*.59,'white','#273760',size);
+            this.glassLabel(x,y-h/2-2,size,cover.left,'Block_'+color(r.color));
         }
         const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164*this.trayScale;
         for(let k=0;k<b.trays.length;k++){
@@ -788,6 +787,35 @@ export class DiamondRound {
         c.strokeStyle='#71fa38';c.lineWidth=.08+pulse*.026;c.stroke();c.restore();
         const hx=x+2.38*u,hy=y+(b?4.42:3.47)*u;
         this.hand.draw('point',this.time,hx,hy,.57,0,0,true);
+    }
+
+    private glassLabel(x:number,y:number,size:number,count:number,gem:string){
+        const key='glassLabelOrange';
+        if(!this.images[key]){
+            const source=this.images.GlassCover_Label_261218 as HTMLImageElement;
+            const canvas=document.createElement('canvas');
+            canvas.width=source.width;
+            canvas.height=source.height;
+            const tint=canvas.getContext('2d')!;
+            tint.drawImage(source,0,0);
+            // Multiply by #F4A65E once, preserving the border shading and alpha.
+            const pixels=tint.getImageData(0,0,canvas.width,canvas.height);
+            const data=pixels.data;
+            for(let i=0;i<data.length;i+=4){
+                data[i]*=244/255;
+                data[i+1]*=166/255;
+                data[i+2]*=94/255;
+            }
+            tint.putImageData(pixels,0,0);
+            this.images[key]=canvas;
+        }
+        const text=String(count),fontSize=size*.59,c=this.ctx;
+        c.font='900 '+fontSize+'px "PingFang SC",sans-serif';
+        const width=c.measureText(text).width;
+        const plateWidth=size*2+20+width-c.measureText('88').width;
+        this.sliced(key,x,y,plateWidth,size,36,size*36/84);
+        this.image(gem,x-(width+size*.12)/2,y,size*.74);
+        this.label(text,x+size*.43,y,fontSize,'white','#273760');
     }
 
     // Nine-slice with equal corner scales. Snap shared edges to texture pixels.
