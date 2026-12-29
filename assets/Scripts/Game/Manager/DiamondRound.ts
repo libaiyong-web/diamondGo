@@ -128,15 +128,22 @@ export class DiamondRound {
         if (ui.ctaRootNode) ui.ctaRootNode.active = false;
         const cfg = this.cfg;
         this.resize();
-        const names = ["GlassCover_Frost_261218","GlassCover_Label_261218","img_bolizhao_kuang","com_img_grass_block","RoundedIceTexture","anim_fx_mark","diamond_end_icon","diamond_end_green","anim_fx_evaluate", "anim_fx_hand", "anim_fx_cannon", "com_img_toast_bg", "plate_empty", "slot_empty", "com_btn_green_h174", "09", "Block_09", "Block_09_Collapsed", "Tile_09", "plate_09", "16", "Block_16", "Block_16_Collapsed", "Tile_16", "plate_16"];
-        for(const id of cfg.extraColors){
-            names.push('Tile_'+id,'Block_'+id,'Block_'+id+'_Collapsed');
-            names.push(id,'plate_'+id);
+        const pages:Record<string,string[]> = {
+            Obstacles:['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','com_img_grass_block','RoundedIceTexture'],
+            SpinePages:['anim_fx_mark','anim_fx_evaluate','anim_fx_hand','anim_fx_cannon'],
+            UI:['diamond_end_icon','diamond_end_green','com_img_toast_bg','com_btn_green_h174'],
+            Trays:['plate_empty','slot_empty'], Tiles:[], Gems:[], Placed:[],
+        };
+        for(const id of colors.concat(cfg.extraColors)){
+            pages.Tiles.push('Tile_'+id);
+            pages.Gems.push('Block_'+id);
+            pages.Placed.push('Block_'+id+'_Collapsed');
+            pages.Trays.push(id,'plate_'+id);
         }
         const dir = '03_Textures/FirstStage/';
         const rigs:RigName[]=['cannon','hand','evaluate','mark'];
         const sources=Promise.all(rigs.map(name=>Rig.load(name))).catch(err=>{console.error('Spine assets',err);return null;});
-        let pending = names.length+this.order.length;
+        let pending = Object.keys(pages).reduce((n,key)=>n+pages[key].length,this.order.length);
         const loaded=()=>{
             if(--pending) return;
             sources.then(data=>{
@@ -168,7 +175,7 @@ export class DiamondRound {
             }
             loaded();
         });
-        for (const name of names) resources.load(dir+name, ImageAsset, (err,img)=>{
+        for(const folder of Object.keys(pages))for(const name of pages[folder]) resources.load('03_Textures/'+folder+'/'+name, ImageAsset, (err,img)=>{
             if (this.disposed) return;
             if (err) { console.error(err); return; }
             this.images[name] = img.data as unknown as CanvasImageSource;
@@ -252,6 +259,7 @@ export class DiamondRound {
             return;
         }
         if(this.board){
+            const grassBefore=this.board.grass.size;
             if(!this.board.pick(x,y,this.busy?this.time:0)){
                 const b=this.board,col=Math.floor((x-b.left)/b.unit),row=Math.floor((y-b.top)/b.unit);
                 if(col>=0&&col<b.data.width&&row>=0&&row<b.data.height&&b.gems[row*b.data.width+col])
@@ -260,6 +268,7 @@ export class DiamondRound {
                 if(col>=0&&col<b.data.width&&row>=0&&row<b.data.height&&b.selectable(idx)&&!b.available(b.gems[idx]))this.pulse(40);
                 return;
             }
+            if(this.board.grass.size<grassBefore)this.sound.play('grass_break');
             if(!this.busy)this.hitIndex=0;
             this.step();
         } else if (this.phase==='confirm') {
@@ -321,7 +330,9 @@ export class DiamondRound {
             const settled=b.placed+b.trays.reduce((sum,v)=>sum+b.landed(v,this.time),0);
             const arrived=b.arrived(this.time);
             const hits=settled-b.placed;
-            const broke=b.settleGlass(this.time)||(b.data.item03||[]).some(v=>v.count>b.placed+this.previousHits&&v.count<=settled);
+            const glassBroken=b.settleGlass(this.time);
+            if(glassBroken){this.sound.play('glass_break');this.feedback=40;}
+            const broke=glassBroken||(b.data.item03||[]).some(v=>v.count>b.placed+this.previousHits&&v.count<=settled);
             if(hits>this.previousHits&&!broke)this.feedback=Math.max(this.feedback,20);
             this.previousHits=hits;
             this.sound.update(arrived,hits);

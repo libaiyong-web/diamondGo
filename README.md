@@ -5,8 +5,15 @@ Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scen
 ## 预览
 
 1. 用 Creator 3.8.8 打开项目，等待资源导入，打开入口场景并启动浏览器预览。
-2. 在实际预览地址后加 `?stage=100` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～100 关运行。已导出的选关包以打包顺序为准。
+2. 浏览器左上角「选关」可直达 1～100 关、上一关、下一关、重开或恢复连续预览。窄屏点击「选关」展开。菜单仅在 Creator 开发预览中显示。也可在实际预览地址后加 `?stage=100` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～100 关运行。已导出的选关包以打包顺序为准。
 3. [assets/LevelPreviews](assets/LevelPreviews) 中的 100 个预制体仅供编辑器查看布局。运行时读取 [关卡 JSON](assets/resources/03_Textures/FirstStage)，改预制体不会改变玩法。
+
+## 资源目录
+
+- `assets/resources/03_Textures`：FirstStage 只存关卡 JSON（兼容管理网站）；Gems、Placed、Tiles、Trays、Obstacles、SpinePages、UI 按用途分类。颜色 12 的五张贴图来自 Unity release/1.0.0，现有关卡未使用。
+- `assets/resources/08_Audio/DiamondSfx.json`：压缩音效库；`assets/resources/Spine43`：骨骼与图集数据。
+- `assets/LevelPreviews`：每 10 关一组，仅编辑器使用，引用运行时贴图的 SpriteFrame。需要重新生成时执行 `python3 Tools/LevelPreviews.py --regenerate`，会覆盖布局，不用于日常刷新。
+- `ArtSource`：原始素材留档，不随运行时资源加载。
 
 ## 构建与交付
 

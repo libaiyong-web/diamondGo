@@ -1,10 +1,11 @@
 from pathlib import Path
-import json,uuid,base64
+import json,uuid,base64,sys
 root=Path(__file__).resolve().parents[1]/'assets'
 out=root/'LevelPreviews'
 frames={}
-for p in (out/'Art').glob('*.png.meta'):
- frames[p.name[:-9]]=next(m['uuid'] for m in json.loads(p.read_text())['subMetas'].values() if m['importer']=='sprite-frame')
+for p in (root/'resources/03_Textures').rglob('*.png.meta'):
+ for m in json.loads(p.read_text())['subMetas'].values():
+  if m['importer']=='sprite-frame':frames[p.name[:-9]]=m['uuid']
 def ref(i):return {'__id__':i}
 def add(t,**kw):
  i=len(a);a.append(dict(__type__='cc.'+t,**kw));return ref(i)
@@ -43,14 +44,15 @@ for i in sorted(int(p.stem[5:]) for p in (root/'resources/03_Textures/FirstStage
   x=(k-(N-1)/2)*131
   node(f'Slot{k+1}',slots,x,-449,124,124,'slot_empty')
   node(f'Plate{k+1}',slots,x,-343,78,85,'plate_empty')
- f=out/(name+'.prefab')
- if f.exists():continue
+ start=(i-1)//10*10
+ f=out/f'{start+1:03}-{start+10:03}'/(name+'.prefab')
+ if f.exists() and '--regenerate' not in sys.argv:continue
  f.write_text(json.dumps(a,separators=(',',':')))
  print(name,len(a[tiles['__id__']]['_children']),len(a[gems['__id__']]['_children']),N)
-for f in out.glob('Level[0-9]*.prefab'):
+for f in out.rglob('Level[0-9]*.prefab'):
  meta=f.with_suffix('.prefab.meta')
  if not meta.exists():
-  info=json.loads((out/'Level20.prefab.meta').read_text())
+  info=json.loads((out/'011-020/Level20.prefab.meta').read_text())
   info['uuid']=str(uuid.uuid5(uuid.NAMESPACE_URL,'diamond-go/assets/LevelPreviews/'+f.name))
   info['userData']['syncNodeName']=f.stem
   meta.write_text(json.dumps(info,indent=2))

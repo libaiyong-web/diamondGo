@@ -44,5 +44,49 @@
             </div>
         </div>
         <%- include(cocosTemplate, {}) %>
+        <!-- Editor preview only. Never injected into channel HTML. -->
+        <style>
+          #dg-picker{position:fixed;left:12px;top:62px;z-index:2147483646;font:14px system-ui;color:#f6f7fc;background:#222637f5;border:1px solid #ffffff24;border-radius:12px;box-shadow:0 4px 16px #0003}
+          #dg-picker summary{padding:10px 14px;cursor:pointer;font-weight:600}
+          #dg-picker nav{padding:2px 10px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+          #dg-picker select,#dg-picker button{font:inherit;border:0;border-radius:7px;color:inherit;cursor:pointer;padding:8px;background:#41495e}
+          #dg-picker select{grid-column:1/-1;background:#375aca}
+          #dg-picker button:hover{background:#56617d}
+          #dg-picker button:disabled{opacity:.4;cursor:default}
+          @media(max-width:800px){#dg-picker{left:5px;top:max(5px,env(safe-area-inset-top))}#dg-picker summary{padding:6px 9px;font-size:12px}}
+        </style>
+        <details id="dg-picker">
+          <summary>选关</summary>
+          <nav aria-label="预览选关">
+            <select aria-label="选择关卡"></select>
+            <button type="button">上一关</button><button type="button">重开</button><button type="button">下一关</button>
+          </nav>
+        </details>
+        <script>
+        (() => {
+          const panel=document.querySelector('#dg-picker'), list=panel.querySelector('select');
+          const [prev,restart,next]=panel.querySelectorAll('button');
+          const url=new URL(location.href), raw=url.searchParams.get('stage')||url.searchParams.get('levels');
+          const id=Number((raw||'1').split(',')[0]), max=100;
+          const single=raw&&!raw.includes(',')&&id>=1&&id<=max;
+          panel.open=innerWidth>900;
+          panel.querySelector('summary').textContent=single?'选关 · 第 '+id+' 关':'选关 · '+(raw?'连续预览':'全部 100 关');
+          list.add(new Option('选择单关预览',''));
+          for(let n=1;n<=max;n++)list.add(new Option('第 '+n+' 关',String(n)));
+          list.add(new Option('全部关卡连续预览','all'));
+          list.value=single?String(id):raw?'':'all';
+          function go(n){
+            if(!n)return;
+            url.searchParams.delete('levels');url.searchParams.delete('stage');
+            if(n!=='all')url.searchParams.set('stage',n);
+            location.replace(url.href);
+          }
+          list.onchange=()=>go(list.value);
+          prev.disabled=!(id>1);next.disabled=!(id<max);
+          prev.onclick=()=>go(id-1);next.onclick=()=>go(id+1);
+          restart.onclick=()=>location.reload();
+          panel.addEventListener('keydown',e=>e.stopPropagation());
+        })();
+        </script>
     </body>
 </html>

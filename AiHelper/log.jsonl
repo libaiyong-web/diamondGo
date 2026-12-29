@@ -7,3 +7,4 @@
 {"d":"2026-12-28","k":"文档更新","t":"同步 20 关、连续收集、结算反馈、原生分辨率和四渠道导出说明。","f":["README.md","AiHelper/GAME_SPEC.md","Tools/DiamondPack.md"]}
 {"d":"2026-12-28","k":"文档更新","t":"纳入两个 Creator 项目扩展和工具箱随附依赖，更新环境说明。","f":["README.md",".gitignore","extensions"]}
 {"d":"2026-12-29","k":"功能开发","t":"接入第 1～100 关、100 份预制体、玻璃罩和草地、五托盘布局及提示路线。仅开发预览验证，未构建或发布。","f":["assets/LevelPreviews","assets/Scripts/Game/Manager/ColorStage.ts","assets/Scripts/Game/Manager/DiamondRound.ts","Tools/ImportLevels.py"]}
+{"d":"2026-12-29","k":"代码重构","t":"统一编辑器与运行时贴图，按十关分组预制体，补齐 12 号颜色及机关音效，新增开发预览选关。","f":["assets/resources","assets/LevelPreviews","preview-template/index.ejs","Tools/LevelPreviews.py"]}

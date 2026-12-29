@@ -30,7 +30,7 @@ export class DiamondSound {
         window.addEventListener('pointerdown',this.unlock,true);
         window.addEventListener('touchend',this.unlock,true);
         document.addEventListener('visibilitychange',this.visibility);
-        resources.load('DiamondSfx',JsonAsset,(err,asset)=>{
+        resources.load('08_Audio/DiamondSfx',JsonAsset,(err,asset)=>{
             if(err){console.warn('DiamondSfx',err);return;}
             if(!this.ctx)return;
             for(const [name,str] of Object.entries(asset.json as Record<string,string>)){
