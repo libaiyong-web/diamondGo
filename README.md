@@ -1,14 +1,16 @@
 # Diamond Go · 大炮拼豆试玩广告
 
-Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scene.scene)。内置第 1～20 关，可选 1～4 个不同关卡，按指定顺序导出一个试玩广告。
+Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scene.scene)。内置第 1～100 关，可选 1～4 个不同关卡，按指定顺序导出一个试玩广告。
 
 ## 预览
 
 1. 用 Creator 3.8.8 打开项目，等待资源导入，打开入口场景并启动浏览器预览。
-2. 在实际预览地址后加 `?stage=17` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～20 关运行。已导出的选关包以打包顺序为准。
-3. [assets/LevelPreviews](assets/LevelPreviews) 中的 20 个预制体仅供编辑器查看布局。运行时读取 [关卡 JSON](assets/resources/03_Textures/FirstStage)，改预制体不会改变玩法。
+2. 在实际预览地址后加 `?stage=100` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～100 关运行。已导出的选关包以打包顺序为准。
+3. [assets/LevelPreviews](assets/LevelPreviews) 中的 100 个预制体仅供编辑器查看布局。运行时读取 [关卡 JSON](assets/resources/03_Textures/FirstStage)，改预制体不会改变玩法。
 
 ## 构建与交付
+
+从 20 关版本升级后，旧底包不能导出第 21～100 关。须先重建底包；管理网站目录和已下载文件不会随源码变更自动扩充。
 
 在 macOS 项目根目录执行。需要 Node.js 22、rsync 和安装在 `/Applications/Cocos/Creator/3.8.8` 的 Creator。工程已包含 [playable工具箱 2.1.0](extensions/playable工具箱/README.md) 及 [funplay-cocos-mcp 0.5.1](extensions/funplay-cocos-mcp/README_CN.md)。工具箱随附当前机器的运行依赖，不要直接运行 npm ci 覆盖；跨平台使用时请核对 sharp 等原生依赖的系统和架构。构建脚本在试玩目录下创建工程副本，不直接裁剪源码。
 

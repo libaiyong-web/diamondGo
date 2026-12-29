@@ -8,8 +8,9 @@ const {makeZip}=require(lib+'/exporter'),{buildSplashFragment}=require(lib+'/ole
 const channels=['unity','applovin','google','mintegral'];
 async function main(){
  const [csv,dir,choice='all',...rest]=process.argv.slice(2);
- if(!/^(?:[1-9]|1[0-9]|20)(,(?:[1-9]|1[0-9]|20)){0,3}$/.test(csv)||new Set(csv.split(',')).size!==csv.split(',').length||!dir||rest.length||!(choice==='all'||channels.includes(choice)))throw Error('node Tools/DiamondChannels.cjs 5 output-dir [all|unity|applovin|google|mintegral]');
+ if(!/^(?:[1-9][0-9]?|100)(,(?:[1-9][0-9]?|100)){0,3}$/.test(csv)||new Set(csv.split(',')).size!==csv.split(',').length||!dir||rest.length||!(choice==='all'||channels.includes(choice)))throw Error('node Tools/DiamondChannels.cjs 5 output-dir [all|unity|applovin|google|mintegral]');
  const urls=project.validate(pack.resolveJumpUrls(pack.getConf()));
+if(csv.split(',').some(id=>Number(id)>20)&&!fs.readFileSync(path.join(cache,'base.html'),'utf8').includes('<!-- DIAMOND_STAGES=100 -->')) throw Error('当前底包仅支持前 20 关，请先运行 bash Tools/DiamondBuild.sh 更新底包');
  const work=fs.realpathSync(fs.readFileSync(path.join(cache,'workdir'),'utf8').trim());
  const dest=path.join(work,'build/web-mobile');
  const loader=path.join(root,'settings/outer-loader-editor');

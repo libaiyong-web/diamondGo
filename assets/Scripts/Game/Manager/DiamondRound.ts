@@ -128,7 +128,7 @@ export class DiamondRound {
         if (ui.ctaRootNode) ui.ctaRootNode.active = false;
         const cfg = this.cfg;
         this.resize();
-        const names = ["RoundedIceTexture","anim_fx_mark","diamond_end_icon","diamond_end_green","anim_fx_evaluate", "anim_fx_hand", "anim_fx_cannon", "com_img_toast_bg", "plate_empty", "slot_empty", "com_btn_green_h174", "09", "Block_09", "Block_09_Collapsed", "Tile_09", "plate_09", "16", "Block_16", "Block_16_Collapsed", "Tile_16", "plate_16"];
+        const names = ["GlassCover_Frost_261218","GlassCover_Label_261218","img_bolizhao_kuang","com_img_grass_block","RoundedIceTexture","anim_fx_mark","diamond_end_icon","diamond_end_green","anim_fx_evaluate", "anim_fx_hand", "anim_fx_cannon", "com_img_toast_bg", "plate_empty", "slot_empty", "com_btn_green_h174", "09", "Block_09", "Block_09_Collapsed", "Tile_09", "plate_09", "16", "Block_16", "Block_16_Collapsed", "Tile_16", "plate_16"];
         for(const id of cfg.extraColors){
             names.push('Tile_'+id,'Block_'+id,'Block_'+id+'_Collapsed');
             names.push(id,'plate_'+id);
@@ -321,7 +321,7 @@ export class DiamondRound {
             const settled=b.placed+b.trays.reduce((sum,v)=>sum+b.landed(v,this.time),0);
             const arrived=b.arrived(this.time);
             const hits=settled-b.placed;
-            const broke=(b.data.item03||[]).some(v=>v.count>b.placed+this.previousHits&&v.count<=settled);
+            const broke=b.settleGlass(this.time)||(b.data.item03||[]).some(v=>v.count>b.placed+this.previousHits&&v.count<=settled);
             if(hits>this.previousHits&&!broke)this.feedback=Math.max(this.feedback,20);
             this.previousHits=hits;
             this.sound.update(arrived,hits);
@@ -465,11 +465,12 @@ export class DiamondRound {
     }
 
     // Full trays hold additional stock logically; only the front layer is visible.
+    private get trayScale(){return this.board?.trays.length===5 ? .82 : 1;}
     private trayCell(x:number,index:number){
         const {trayColumns, trayRows, trayArt:art}=this.cfg;
         const slot=index%(trayRows*trayColumns);
         const col=Math.floor(slot/trayRows), row=slot%trayRows;
-        const scale=art.size/art.source;
+        const scale=art.size/art.source*this.trayScale;
         const centerY=art.top+(row+.5)*(art.bottom-art.top)/trayRows;
         return [x+(art.centers[col]-art.source/2)*scale,
                 this.layout.trayY+(centerY-art.source/2)*scale];
@@ -486,7 +487,7 @@ export class DiamondRound {
         c.fillStyle=bg;c.fillRect(0,0,this.surface.width,this.surface.height);c.restore();
         // Keep the original vertical stack on wide devices.
         const count=this.board?.trays.length??2;
-        const dockWidth=count*164+20;
+        const dockWidth=count*164*this.trayScale+20;
         c.save();
         this.box(360-dockWidth/2,l.trayY-202,dockWidth,297,44,'#52649b38','#ffffff55',2);
         c.restore();
@@ -582,8 +583,8 @@ export class DiamondRound {
         const color=(n:number)=>n<10?'0'+n:String(n);
         const smooth=(a:number)=>clamp(a)**2*(3-2*clamp(a));
         for(let k=0,n=b?.trays.length??2;k<n;k++){
-            const x=l.baseX+(k-(n-1)/2)*164;
-            this.image('slot_empty',x,l.trayY,g.trayArt.size);
+            const x=l.baseX+(k-(n-1)/2)*164*this.trayScale;
+            this.image('slot_empty',x,l.trayY,g.trayArt.size*this.trayScale);
             this.image('plate_empty',x,l.trayY-132,97,106);
         }
         c.save();c.translate(l.boardX,center);c.scale(scale,scale);c.translate(-l.boardX,-center);
@@ -656,17 +657,31 @@ export class DiamondRound {
             if(!id) return;
             const [x,y]=b.cell(i);
             this.image('Tile_'+color(id),x,y,u+.5);
+            if(b.grass.has(i))this.image('com_img_grass_block',x,y,u,u);
             if(b.hidden.has(i)){
                 this.mark.draw('idle',0,x,y,u*.95/140);
-            } else if(b.gems[i]===id) seat(i,1);
-            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.95);
+            } else if(b.gems[i]===id&&!b.grass.has(i)) seat(i,1);
+            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*(b.grass.has(i) ? .72 : .95));
         });
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
             this.mark.draw('out',t-reveal.at,x,y,u*.95/140);
         }
         for(const sheet of this.sheets)sheet.draw(c,b);
-        const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164;
+        for(const cover of b.glass){
+            if(!cover.left||cover.parents.some(k=>b.glass[k].left>0))continue;
+            const r=cover.rect,w=r.width*u,h=r.height*u;
+            const x=b.left+(r.x+r.width/2)*u,y=b.top+(r.y+r.height/2)*u;
+            c.save();c.globalAlpha=.55;
+            this.image('GlassCover_Frost_261218',x,y,w,h);
+            c.restore();
+            this.sliced('img_bolizhao_kuang',x,y,w,h,12,Math.min(12,u*.4));
+            const size=Math.min(46,w*.45,h*.8);
+            this.image('GlassCover_Label_261218',x,y,size*2,size);
+            this.image('Block_'+color(r.color),x-size*.48,y,size*.74);
+            this.label(String(cover.left),x+size*.36,y,size*.59,'white','#273760',size);
+        }
+        const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164*this.trayScale;
         for(let k=0;k<b.trays.length;k++){
             const v=b.trays[k], x=sx(k),key=color(v.id);
             const inbound=v.incoming.length;
@@ -679,7 +694,7 @@ export class DiamondRound {
             const end=n?clock-v.times[n-1]-b.flight:-1;
             const exiting=n===amount && n>0 && end>=0;
             const visible=!!v.id && appear>=0;
-            this.image(visible && fired<amount?key:'slot_empty',x,ty,g.trayArt.size);
+            this.image(visible && fired<amount?key:'slot_empty',x,ty,g.trayArt.size*this.trayScale);
             this.image('plate_'+(visible && (!exiting||end<.35)?key:'empty'),x,ty-132,97,106);
             if(visible){
                 const rig=this.skins[v.id];
@@ -695,7 +710,7 @@ export class DiamondRound {
                 } else if(appear<1) pose('chuxian',appear);
                 else pose(k%2?'c_look_left':'c_look_right',t,0,true);
             }
-            const size=g.trayGem;
+            const size=g.trayGem*this.trayScale;
             const shown=Math.min(g.trayColumns*g.trayRows,v.stock+arrived-fired);
             for(let j=0;j<shown;j++){
                 const [px,py]=this.trayCell(x,j);

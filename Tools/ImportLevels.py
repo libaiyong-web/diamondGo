@@ -16,7 +16,7 @@ def put(path,content,model):
  path.with_name(path.name+'.meta').write_text(meta)
  path.write_bytes(content)
 colors=set(); special=Counter()
-for i in range(1,21):
+for i in range(1,101):
  name=f'stage{i}.json'; raw=z.read('Levels/'+name);d=json.loads(raw)
  for k in ['grid','jewel']:
   assert len(d[k])==d['height'] and all(len(row)==d['width'] for row in d[k]),i
@@ -30,4 +30,7 @@ for i in sorted(colors-{0}):
   f=next(source.glob('03*/*/'+name))
   put(out/name,f.read_bytes(),out/template)
   if t.startswith(('Tile','Block')):put(art/name,f.read_bytes(),art/template)
-print('20 levels',sorted(colors),special)
+print('100 levels',sorted(colors),special)
+for name in ['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','g_light','com_img_grass_block']:
+ f=next(source.rglob(name+'.png'))
+ put(out/f.name,f.read_bytes(),out/'RoundedIceTexture.png')

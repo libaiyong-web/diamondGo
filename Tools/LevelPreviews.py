@@ -47,3 +47,10 @@ for i in sorted(int(p.stem[5:]) for p in (root/'resources/03_Textures/FirstStage
  if f.exists():continue
  f.write_text(json.dumps(a,separators=(',',':')))
  print(name,len(a[tiles['__id__']]['_children']),len(a[gems['__id__']]['_children']),N)
+for f in out.glob('Level[0-9]*.prefab'):
+ meta=f.with_suffix('.prefab.meta')
+ if not meta.exists():
+  info=json.loads((out/'Level20.prefab.meta').read_text())
+  info['uuid']=str(uuid.uuid5(uuid.NAMESPACE_URL,'diamond-go/assets/LevelPreviews/'+f.name))
+  info['userData']['syncNodeName']=f.stem
+  meta.write_text(json.dumps(info,indent=2))
