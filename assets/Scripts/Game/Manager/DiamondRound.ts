@@ -812,7 +812,7 @@ export class DiamondRound {
         const text=String(count),fontSize=size*.59,c=this.ctx;
         c.font='900 '+fontSize+'px "PingFang SC",sans-serif';
         const width=c.measureText(text).width;
-        const plateWidth=size*2+20+width-c.measureText('88').width;
+        const plateWidth=size*2+40+width-c.measureText('88').width;
         this.sliced(key,x,y,plateWidth,size,36,size*36/84);
         this.image(gem,x-(width+size*.12)/2,y,size*.74);
         this.label(text,x+size*.43,y,fontSize,'white','#273760');
