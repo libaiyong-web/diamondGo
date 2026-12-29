@@ -1,5 +1,4 @@
 import { _decorator, Component, ResolutionPolicy, Size, view, screen } from 'cc';
-import { PlayableSDK } from '../Tools/PlayableSDK';
 import { GameConfig } from '../Tools/GameConfig';
 import { GameMessage } from '../Tools/GameEnum';
 import { GameEvents } from '../Tools/GameEvents';
@@ -7,7 +6,7 @@ import { GameEvents } from '../Tools/GameEvents';
 const { ccclass } = _decorator;
 
 /**
- * 框架主管理器：负责横竖屏自适应、派发 SCREEN_RESIZE 与首屏隐藏 Loading。
+ * 框架主管理器：负责横竖屏自适应与派发 SCREEN_RESIZE。
  * 局内状态流转（GUIDE / START / END）交由 Game 层主管理器统一驱动。
  */
 @ccclass('GameManager')
@@ -26,10 +25,6 @@ export class GameManager extends Component {
 
     protected start(): void {
         this.scheduleOnce(this.resize);
-
-        this.scheduleOnce(() => {
-            PlayableSDK.hideLoadingBar();
-        }, 0.1);
     }
 
     /** 游戏视图变化监听：横竖屏自动切换适配策略并派发 SCREEN_RESIZE */

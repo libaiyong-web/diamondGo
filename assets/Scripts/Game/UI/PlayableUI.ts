@@ -1,6 +1,6 @@
 import * as texts from './DiamondText';
 import { _decorator, Component, Node } from 'cc';
-import { oops } from '../../Framework/oops';
+
 import { PlayableSDK } from '../../Framework/Tools/PlayableSDK';
 import { GameState } from '../../Framework/Tools/GameEnum';
 import { GameConfig } from '../../Framework/Tools/GameConfig';
@@ -79,7 +79,6 @@ export class PlayableUI extends Component {
     }
 
     static progress(percent: number) {
-        (window as any).playablePolicy?.progress(Math.max(0, Math.min(100, Math.round(percent))));
         PlayableSDK.sendGameProgress(percent);
     }
 
@@ -92,7 +91,7 @@ export class PlayableUI extends Component {
     // Match the real button even before it appears; never move targets mid-turn.
     private static readonly ctaBox = 'position:fixed;bottom:max(1vh,env(safe-area-inset-bottom));height:6vh;box-sizing:border-box;';
     static reservedFraction(): number {
-        if (!oops.hasSuperHtml() || !window.innerHeight) return 0;
+        if (!(window as any).__playableLoadingManaged || !window.innerHeight) return 0;
         const probe = document.createElement('div');
         probe.style.cssText = this.ctaBox + 'visibility:hidden;pointer-events:none;';
         document.body.appendChild(probe);
@@ -102,7 +101,7 @@ export class PlayableUI extends Component {
     }
 
     showCTA() {
-        if (!oops.hasSuperHtml() || this.button) return;
+        if (!(window as any).__playableLoadingManaged || this.button) return;
         const btn = this.button = document.createElement('button');
         btn.type = 'button';
         btn.textContent = this.playText.read();
@@ -126,15 +125,14 @@ export class PlayableUI extends Component {
         this.ended = true;
         InputLock.reset();
         GameConfig.instance.setCurGameState(GameState.END);
-        (window as any).playablePolicy?.end(isWin);
-        PlayableSDK.reportGameEnd();
+        PlayableSDK.reportGameEnd(isWin);
     }
 
     get hasDownload() { return this.ended; }
 
     downloadEnd() {
         if (!this.hasDownload) return;
-        if (oops.hasSuperHtml()) {
+        if ((window as any).__playableLoadingManaged) {
             PlayableSDK.download('EndPage');
             return;
         }

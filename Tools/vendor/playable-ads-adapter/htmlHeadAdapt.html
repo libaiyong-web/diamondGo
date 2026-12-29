@@ -1,0 +1,385 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>
+    (function () {
+        var NativeURL = window.URL;
+        if (!NativeURL || window.__playablePatchedURL) {
+            return;
+        }
+
+        function isBlobBase(base) {
+            return typeof base === 'string' && /^blob:/i.test(base);
+        }
+
+        function isRelativeAsset(url) {
+            return typeof url === 'string'
+                && !/^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|\/\/|\/)/.test(url);
+        }
+
+        function FallbackURL(url) {
+            this.href = url;
+        }
+
+        FallbackURL.prototype.toString = function () {
+            return this.href;
+        };
+
+        FallbackURL.prototype.toJSON = function () {
+            return this.href;
+        };
+
+        function PatchedURL(url, base) {
+            if (arguments.length > 1 && isBlobBase(base) && isRelativeAsset(url)) {
+                return new FallbackURL(url);
+            }
+
+            return new NativeURL(url, base);
+        }
+
+        PatchedURL.createObjectURL = NativeURL.createObjectURL
+            ? NativeURL.createObjectURL.bind(NativeURL)
+            : undefined;
+        PatchedURL.revokeObjectURL = NativeURL.revokeObjectURL
+            ? NativeURL.revokeObjectURL.bind(NativeURL)
+            : undefined;
+
+        window.URL = PatchedURL;
+        window.__playablePatchedURL = true;
+    })();
+</script>
+<script>
+    window.__playableLazySignal = true;
+</script>
+<script>
+    (function () {
+        function applyLazyLoadingAttrs() {
+            var images = document.querySelectorAll('img:not([loading])');
+            var iframes = document.querySelectorAll('iframe:not([loading])');
+            images.forEach(function (node) { node.setAttribute('loading', 'lazy'); });
+            iframes.forEach(function (node) { node.setAttribute('loading', 'lazy'); });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', applyLazyLoadingAttrs);
+        } else {
+            applyLazyLoadingAttrs();
+        }
+    })();
+</script>
+<script>
+    function pauseGame() { }
+</script>
+<script>
+    (function () {
+        var PLAYABLE_EVENT = {
+            READY: 'playable:ready',
+            START: 'playable:start',
+            CLOSE: 'playable:close',
+            CTA: 'playable:cta',
+            ANALYTICS: 'playable:analytics'
+        };
+
+        var ONCE_EVENT_MAP = {
+            LOADING: true,
+            LOADED: true,
+            DISPLAYED: true
+        };
+
+        function getReportedEvents() {
+            if (!window.__playableReportedEvents) {
+                window.__playableReportedEvents = {};
+            }
+            return window.__playableReportedEvents;
+        }
+
+        function dispatchPlayableEvent(eventName, detail) {
+            if (typeof window.CustomEvent === 'function') {
+                window.dispatchEvent(new CustomEvent(eventName, {
+                    detail: detail || {}
+                }));
+                return;
+            }
+
+            var event = document.createEvent('CustomEvent');
+            event.initCustomEvent(eventName, false, false, detail || {});
+            window.dispatchEvent(event);
+        }
+
+        function trackAnalytics(eventName, data) {
+            var reportedEvents = getReportedEvents();
+            if (ONCE_EVENT_MAP[eventName] && reportedEvents[eventName]) {
+                return;
+            }
+
+            if (ONCE_EVENT_MAP[eventName]) {
+                reportedEvents[eventName] = true;
+            }
+
+            dispatchPlayableEvent(PLAYABLE_EVENT.ANALYTICS, {
+                name: eventName,
+                data: data || {}
+            });
+        }
+
+        window.__playableAdapter = window.__playableAdapter || {};
+        window.__playableAdapter.event = PLAYABLE_EVENT;
+        window.__playableAdapter.dispatch = dispatchPlayableEvent;
+        window.__playableAdapter.trackAnalytics = trackAnalytics;
+
+        trackAnalytics('LOADING');
+
+        window.gameStart = function gameStart() {
+            trackAnalytics('DISPLAYED');
+            dispatchPlayableEvent(PLAYABLE_EVENT.START, {
+                channel: '__PLAYABLE_ADAPTER_CHANNEL__'
+            });
+        };
+
+        window.gameClose = function gameClose() {
+            dispatchPlayableEvent(PLAYABLE_EVENT.CLOSE, {
+                channel: '__PLAYABLE_ADAPTER_CHANNEL__'
+            });
+        };
+    })();
+</script>
+<script>
+    (function () {
+        // 当前工程使用自己的多语言加载页，保留模板其余适配流程。
+        if (window.__playableLoadingManaged) return;
+        var WATERMARK_TEXT_BY_LANG = __PLAYABLE_ADAPTER_WATERMARK_MAP__;
+        var WATERMARK_DEFAULT_TEXT = __PLAYABLE_ADAPTER_WATERMARK_DEFAULT__;
+        var WATERMARK_BRAND_TEXT = __PLAYABLE_ADAPTER_WATERMARK_BRAND__;
+        var WATERMARK_ELEMENT_ID = 'playable-adapter-watermark';
+        var WATERMARK_STYLE_ID = 'playable-adapter-watermark-style';
+        var WATERMARK_REMOVED = false;
+        var WATERMARK_ENGINE_OBSERVER_STARTED = false;
+        var WATERMARK_ENGINE_HOOKED = false;
+
+        function normalizeLanguage(languageCode) {
+            var normalized = String(languageCode || '').trim().toLowerCase().replace('_', '-');
+            if (WATERMARK_TEXT_BY_LANG[normalized]) {
+                return normalized;
+            }
+
+            if (normalized === 'zh' || normalized === 'zh-hans') {
+                return 'zh-cn';
+            }
+
+            if (normalized === 'zh-hant' || normalized === 'zh-hk' || normalized === 'zh-mo') {
+                return 'zh-tw';
+            }
+
+            normalized = normalized.split('-')[0];
+            if (WATERMARK_TEXT_BY_LANG[normalized]) {
+                return normalized;
+            }
+
+            return 'en';
+        }
+
+        function getWatermarkText() {
+            var nav = window.navigator || {};
+            var languages = [];
+            var i = 0;
+
+            if (nav.languages && nav.languages.length) {
+                for (i = 0; i < nav.languages.length; i++) {
+                    languages.push(nav.languages[i]);
+                }
+            }
+
+            if (nav.language) {
+                languages.push(nav.language);
+            }
+
+            for (i = 0; i < languages.length; i++) {
+                var normalized = normalizeLanguage(languages[i]);
+                if (WATERMARK_TEXT_BY_LANG[normalized]) {
+                    return WATERMARK_TEXT_BY_LANG[normalized];
+                }
+            }
+
+            return WATERMARK_DEFAULT_TEXT || WATERMARK_TEXT_BY_LANG.en || '';
+        }
+
+        function ensureWatermarkStyle() {
+            var styleNode = document.getElementById(WATERMARK_STYLE_ID);
+            if (styleNode) {
+                return;
+            }
+
+            styleNode = document.createElement('style');
+            styleNode.id = WATERMARK_STYLE_ID;
+            styleNode.textContent = ''
+                + '#' + WATERMARK_ELEMENT_ID + '{'
+                + 'position:fixed;'
+                + 'left:50%;'
+                + 'top:calc(50% + 20px);'
+                + 'transform:translateX(-50%);'
+                + 'max-width:78vw;'
+                + 'padding:0 16px;'
+                + 'font-family:Arial,sans-serif;'
+                + 'line-height:1.35;'
+                + 'text-align:center;'
+                + 'pointer-events:none;'
+                + 'z-index:9999;'
+                + 'opacity:0.92;'
+                + 'text-shadow:0 1px 0 rgba(255,255,255,0.3);'
+                + 'transition:opacity 0.18s ease;'
+                + '}'
+                + '#' + WATERMARK_ELEMENT_ID + '.is-hidden{'
+                + 'opacity:0;'
+                + '}'
+                + '#' + WATERMARK_ELEMENT_ID + ' .watermark-main{'
+                + 'display:block;'
+                + 'white-space:nowrap;'
+                + 'color:#707070;'
+                + 'font-weight:400;'
+                + '}'
+                + '#' + WATERMARK_ELEMENT_ID + ' .watermark-brand{'
+                + 'display:block;'
+                + 'margin-top:4px;'
+                + 'color:#707070;'
+                + 'font-weight:600;'
+                + 'text-align:right;'
+                + '}';
+            document.head.appendChild(styleNode);
+        }
+
+        function updateWatermarkLayout(node) {
+            var baseSize = Math.round(Math.min(window.innerWidth || 0, window.innerHeight || 0) * 0.022);
+            var fontSize = Math.max(11, Math.min(baseSize, 18));
+            node.style.fontSize = String(fontSize) + 'px';
+        }
+
+        function ensureWatermarkNode() {
+            var node = document.getElementById(WATERMARK_ELEMENT_ID);
+            var mainTextNode = null;
+            var brandTextNode = null;
+            var text = getWatermarkText();
+
+            if (!text && !WATERMARK_BRAND_TEXT) {
+                return null;
+            }
+
+            if (!node) {
+                node = document.createElement('div');
+                node.id = WATERMARK_ELEMENT_ID;
+                document.body.appendChild(node);
+            }
+
+            mainTextNode = node.querySelector('.watermark-main');
+            if (!mainTextNode) {
+                mainTextNode = document.createElement('span');
+                mainTextNode.className = 'watermark-main';
+                node.appendChild(mainTextNode);
+            }
+
+            brandTextNode = node.querySelector('.watermark-brand');
+            if (!brandTextNode) {
+                brandTextNode = document.createElement('span');
+                brandTextNode.className = 'watermark-brand';
+                node.appendChild(brandTextNode);
+            }
+
+            mainTextNode.textContent = text;
+            brandTextNode.textContent = WATERMARK_BRAND_TEXT ? ('\u2014 ' + WATERMARK_BRAND_TEXT) : '';
+            updateWatermarkLayout(node);
+            return node;
+        }
+
+        function mountWatermark() {
+            if (WATERMARK_REMOVED || !document.body) {
+                return;
+            }
+
+            ensureWatermarkStyle();
+            ensureWatermarkNode();
+
+            if (!WATERMARK_ENGINE_OBSERVER_STARTED) {
+                WATERMARK_ENGINE_OBSERVER_STARTED = true;
+                observeCocosSceneReady();
+            }
+        }
+
+        function hideWatermark() {
+            var node = document.getElementById(WATERMARK_ELEMENT_ID);
+
+            WATERMARK_REMOVED = true;
+            if (!node) {
+                return;
+            }
+
+            node.classList.add('is-hidden');
+            window.setTimeout(function () {
+                if (node.parentNode) {
+                    node.parentNode.removeChild(node);
+                }
+            }, 180);
+        }
+
+        function hideWatermarkAfterNextFrame() {
+            if (WATERMARK_REMOVED) {
+                return;
+            }
+
+            window.requestAnimationFrame(hideWatermark);
+        }
+
+        function getSceneLaunchEventName(ccInstance) {
+            if (ccInstance && ccInstance.Director && ccInstance.Director.EVENT_AFTER_SCENE_LAUNCH) {
+                return ccInstance.Director.EVENT_AFTER_SCENE_LAUNCH;
+            }
+
+            return 'director_after_scene_launch';
+        }
+
+        function observeCocosSceneReady() {
+            var ccInstance = window.cc;
+            var eventName = '';
+
+            if (WATERMARK_REMOVED || WATERMARK_ENGINE_HOOKED) {
+                return;
+            }
+
+            if (!ccInstance || !ccInstance.director || typeof ccInstance.director.once !== 'function') {
+                window.setTimeout(observeCocosSceneReady, 120);
+                return;
+            }
+
+            WATERMARK_ENGINE_HOOKED = true;
+            eventName = getSceneLaunchEventName(ccInstance);
+            ccInstance.director.once(eventName, hideWatermarkAfterNextFrame);
+
+            if (typeof ccInstance.director.getScene === 'function' && ccInstance.director.getScene()) {
+                hideWatermarkAfterNextFrame();
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', mountWatermark);
+        } else {
+            mountWatermark();
+        }
+
+        window.addEventListener('resize', function () {
+            var node = document.getElementById(WATERMARK_ELEMENT_ID);
+            if (node) {
+                updateWatermarkLayout(node);
+            }
+        });
+        window.addEventListener('playable:ready', mountWatermark);
+        window.addEventListener('playable:start', mountWatermark);
+    })();
+</script>
+<script>
+    window.addEventListener(window.__playableLoadingManaged ? "fish-playable-ready" : "load", function () {
+        window.__playableAdapter.trackAnalytics('LOADED');
+        if (window.__playableAdapter && window.__playableAdapter.dispatch) {
+            window.__playableAdapter.dispatch(window.__playableAdapter.event.READY, {
+                channel: '__PLAYABLE_ADAPTER_CHANNEL__'
+            });
+        }
+        window.gameReady && window.gameReady();
+        gameStart();
+    }, {once:true});
+</script>

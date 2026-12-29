@@ -1,6 +1,6 @@
 # FRAMEWORK · 2D 益智试玩框架（稳定层）
 
-Cocos Creator 3.8.6 · 2D 益智试玩通用模板（`playable_Puzzle_example`）。本局玩法规格见 `GAME_SPEC.md`。
+Cocos Creator 3.8.8 · Diamond Go 试玩。本局玩法规格见 `GAME_SPEC.md`。
 
 ---
 
@@ -12,8 +12,7 @@ assets/
 ├── Scripts/
 │   ├── Framework/        # 稳定层，业务中立，禁止 import Game
 │   │   ├── Manager/      # GameManager / UIManager / PrefabPoolManager / AudioManager
-│   │   ├── Tools/        # 可复用工具与组件（见下表）
-│   │   └── oops.ts       # 渠道包商店地址与 super_html 桥接
+│   │   └── Tools/        # 可复用工具与组件（见下表）
 │   └── Game/             # 实例层：本局益智玩法、配置、音频与试玩 UI
 └── scene.scene
 ```
@@ -23,9 +22,8 @@ assets/
 ## 二、核心架构要点
 
 - **`GameConfig`**（`@executionOrder(-100)`）：中心单例，持有 `gameManager`、`prefabPoolManager`、`uiManager`、`audioManager`（运行时底层，不挂场景），维护屏幕逻辑尺寸（`realWidth` / `realHeight` / `isPortraitScreen`）、游戏状态（`LOADING → GUIDE → START → END`）及 `prefabConfigs` 缓存。
-- **状态驱动**：`GameManager` 只负责横竖屏适配与 `PlayableSDK.hideLoadingBar()`；局内状态流转统一由 Game 层主管理器（`PuzzleGameManager`）驱动。
-- **试玩界面（Game 层）**：`PlayableUI` 挂在 `Canvas` 上，负责结束页弹窗动画、胜负按钮切换、结算音效触发、`reportGameEnd`、任意点击跳商店，以及 Google 渠道自动隐藏常驻 CTA（`ctaRootNode`）。
-- **SDK 与打包同源**：商店地址统一配置在 `Framework/oops.ts`（保持 `static xxxUrl: string = "..."` 格式供 `playable工具箱` 实时读取）；业务代码统一调用 `PlayableSDK`（已自动桥接 `super_html`、`myc_playable`、`playableAnalytics`、Facebook、Wechat）。
+- 统一 SDK 位于 assets/Scripts/Framework/Tools/PlayableSDK.ts，DiamondRound 上传首帧后通知外层加载模板。
+- PlayableUI 第三次有效操作显示常驻 CTA，结算显示安装按钮，真实点击才下载。配置见 Tools/store-links.json。
 
 ---
 
@@ -43,7 +41,7 @@ assets/
 | `InputLock` | `Tools/InputLock.ts` | 引用计数式全局输入锁（`lock` / `unlock` / `isLocked` / `reset`），防连点 |
 | `BoardFit2D` | `Tools/BoardFit2D.ts` | 2D 棋盘横竖屏自适应组件，监听 `SCREEN_RESIZE` 按安全边距等比缩放居中 |
 | `GuideHand2D` | `Tools/GuideHand2D.ts` | 2D 引导手势（点击脉冲 / 两点拖拽）与无操作闲置提示计时器 |
-| `PlayableSDK` / `oops` | `Tools/PlayableSDK.ts`、`oops.ts` | 多平台试玩广告 SDK、进度/重试/结束上报与商店跳转 |
+| `PlayableSDK` | `Tools/PlayableSDK.ts` | 平台无关的试玩事件接口、进度/重试/结束上报与商店跳转 |
 
 ---
 
@@ -53,6 +51,4 @@ assets/
 |------------------|------------------------|
 | `assets/Scripts/Framework/` | `assets/Scripts/Game/` |
 | `AiHelper/AI_START.md`、`RULES.md`、`FRAMEWORK.md` | `AiHelper/GAME_SPEC.md`、`log.jsonl`、场景与本局资源 |
-| 框架通用资源（如有） | `GameEnum.ts` 中的 `GAME_MESSAGE` / `GAME_PREFAB` 区段与 `oops.ts` 商店地址 |
-
-开新项目必查：在 `assets/Scripts/Framework/oops.ts` 填写新项目的 `googleUrl` / `appstoreUrl`。
+| 框架通用资源（如有） | `GameEnum.ts` 中的 `GAME_MESSAGE` / `GAME_PREFAB` 区段与 Tools/store-links.json |

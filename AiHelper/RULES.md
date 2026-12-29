@@ -49,3 +49,6 @@
   2. 在场景 `GameConfig` 的「预制体配置」中绑定预制体与预热数；
   3. 运行时通过 `GameConfig.instance.getPrefab(id)` 或 `prefabPoolManager.getItemByPoolName(id)` 获取。
 - **益智交互铁律**：消除、下落、翻转等异步演出期间必须成对调用 `InputLock.lock()` / `unlock()` 防连点。
+
+## 通用交付
+新关卡使用 [单关通用 HTML 流程](../Tools/通用HTML.md)，SDK 桥接只在通用包环境启用。不得恢复本地四渠道导出。

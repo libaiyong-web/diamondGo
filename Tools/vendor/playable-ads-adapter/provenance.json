@@ -1,0 +1,35 @@
+{
+  "source": "DemoTool/PaTemplate_3.8.7/extensions/playable-ads-adapter",
+  "version": "1.3.10",
+  "author": "ppgee",
+  "core": "playable-adapter-core-a6b0687e.js",
+  "sha256": "0f4559105c28c278f3f993f209d7bca024fa33722aeb1de241ef6d3ebf0be14a",
+  "mode": "generic-only",
+  "unmodifiedCore": true,
+  "template": {
+    "inject-custom-game-data.js": {
+      "sourceSha256": "be8b37cbd8bd54c9f0a56061e990f0f8599a50e4623b9d8f195a03601f548991",
+      "sha256": "93c7445474bc7f317b705e014155333c09dc53f8b4840bb0b9c0f39f59256bc4"
+    },
+    "htmlHeadAdapt.html": {
+      "sourceSha256": "9b6e241cf5da205a247c002431346d8c3d6f56b955a831bdfda3cd6cc4f6a3e4",
+      "sha256": "dd7c6314d590c6e8ddc53e686a7d97aeea1bc5713a99accd03ab4f1b4abc181e",
+      "referenceSha256": "645ef2b21ab1490b171937fd03b06df3e58d09c4375559f5f6ca0b75a6e18369",
+      "diamondGo": "Generic analytics events only; no native channel callback; single readiness listener."
+    },
+    "watermark-i18n.ts": {
+      "sourceSha256": "1ff917f63df22dbaa89a6b08801205529ac307db0e52851efa50b4ad9d0b1cf1",
+      "sha256": "1ff917f63df22dbaa89a6b08801205529ac307db0e52851efa50b4ad9d0b1cf1"
+    }
+  },
+  "templateHooks": [
+    "patchWebMobileSplash",
+    "patchWebMobileSpineLoader",
+    "run"
+  ],
+  "localAdaptations": [
+    "Spine loader patch scans all cocos-js chunks and fails if absent",
+    "Keep project loading UI and report ready on fish-playable-ready",
+    "Analytics failures cannot interrupt gameplay or download"
+  ]
+}

@@ -90,6 +90,7 @@ export class PuzzleGameManager extends Component {
         if (GameConfig.instance.getCurGameState() === GameState.END) return;
 
         this._stepCount++;
+        PlayableSDK.event('CHALLENGE_STARTED');
         if (this._stepCount === 3) PlayableUI.instance?.showCTA();
         if (progress01 !== undefined) {
             PlayableUI.progress(Math.max(0, Math.min(1, progress01)) * 100);
@@ -103,7 +104,6 @@ export class PuzzleGameManager extends Component {
 
     /** 重玩当前关卡（具体重置棋盘逻辑由玩法模块扩展） */
     public retryGame(current = false): void {
-        (window as any).PlayableToolbox?.retry?.();
         PlayableSDK.reportGameRetry();
         if (current) {
             this._stepCount = 0;

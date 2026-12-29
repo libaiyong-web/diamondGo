@@ -1,12 +1,23 @@
 # Diamond Go · 大炮拼豆试玩广告
 
-Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scene.scene)。内置第 1～100 关，可选 1～4 个不同关卡，按指定顺序导出一个试玩广告。
+Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scene.scene)。内置第 1～100 关，本地按关导出独立通用 HTML。
 
 ## 预览
 
 1. 用 Creator 3.8.8 打开项目，等待资源导入，打开入口场景并启动浏览器预览。
-2. 浏览器左上角「选关」可直达 1～100 关、上一关、下一关、重开或恢复连续预览。窄屏点击「选关」展开。菜单仅在 Creator 开发预览中显示。也可在实际预览地址后加 `?stage=100` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～100 关运行。已导出的选关包以打包顺序为准。
+2. 浏览器左上角「选关」可直达 1～100 关、上一关、下一关、重开或恢复连续预览。窄屏点击「选关」展开。菜单仅在 Creator 开发预览中显示。也可在实际预览地址后加 `?stage=100` 试玩单关，或 `?levels=5,2,1,4` 连玩。无参数时按 1～100 关运行。通用交付包固定为所导出的单关，不接受 URL 改关。
 3. [assets/LevelPreviews](assets/LevelPreviews) 中的 100 个预制体仅供编辑器查看布局。运行时读取 [关卡 JSON](assets/resources/03_Textures/FirstStage)，改预制体不会改变玩法。
+
+## 目录导航
+
+| 位置 | 用途 |
+|---|---|
+| [玩法规格](AiHelper/GAME_SPEC.md) / [框架](AiHelper/FRAMEWORK.md) / [开发规范](AiHelper/RULES.md) | 玩法、架构与修改边界 |
+| assets/Scripts/Game、Framework | 游戏逻辑和平台无关的框架层 |
+| preview-template | 仅 Creator 预览使用的选关界面 |
+| Tools/ImportLevels.py、LevelPreviews.py | 导入正式关卡与生成编辑器预览 |
+| Tools/templates、vendor、qa | 加载模板、固定版适配器和离线校验 |
+| build/通用HTML、build/.记录 | 交付成品与内部记录分离 |
 
 ## 资源目录
 
@@ -17,23 +28,9 @@ Cocos Creator **3.8.8** · Web Mobile · 入口 [assets/scene.scene](assets/scen
 
 ## 构建与交付
 
-从 20 关版本升级后，旧底包不能导出第 21～100 关。须先重建底包；管理网站目录和已下载文件不会随源码变更自动扩充。
+使用 Creator 3.8.8。在工程根目录执行 `bash Tools/deliver.sh --levels 1`，或保存当前关卡字段后双击「单关打包.command」。通用包输出到 `build/通用HTML/DiamondGo-L001.html`。手动上传公司平台，四渠道不在本地生成。参见[打包操作、交付和验收规范](Tools/通用HTML.md)。
 
-在 macOS 项目根目录执行。需要 Node.js 22、rsync 和安装在 `/Applications/Cocos/Creator/3.8.8` 的 Creator。工程已包含 [playable工具箱 2.1.0](extensions/playable工具箱/README.md) 及 [funplay-cocos-mcp 0.5.1](extensions/funplay-cocos-mcp/README_CN.md)。工具箱随附当前机器的运行依赖，不要直接运行 npm ci 覆盖；跨平台使用时请核对 sharp 等原生依赖的系统和架构。构建脚本在试玩目录下创建工程副本，不直接裁剪源码。
-
-```bash
-# 修改代码、素材或关卡后先重建底包
-bash Tools/DiamondBuild.sh
-# 示例：第 17 关单关预览
-node Tools/DiamondPack.cjs 17 build/单关试玩/DiamondGo-Level17.html
-# 示例：按 1 → 2 → 3 导出四渠道
-node Tools/DiamondChannels.cjs 1,2,3 build/四渠道/Level01-03 all
-```
-
-- [网站接入及单关批量导出](Tools/DiamondPack.md) · [渠道参数](Tools/DiamondChannels.md)。网站与本机共用底包和渠道脚本。已下载的旧文件不会自动更新。
-- AppLovin、Unity、Mintegral 交付单 HTML；Google 交付含 index.html 的 ZIP。目标每个成品不超过 4,000,000 字节，发布前复核实际大小。
-- 商店链接见 [playable.config.json](playable.config.json)。Android 使用 Diamond Go 的 Google Play 地址，**iOS 暂用同一地址**；正式 iOS 链接提供后替换并重新导出。
-- 交付目录只留成品。底包、校验和、日志及本地备份放在 build/.记录/，不提交 Git。原始素材包、真机录像、Android SDK 另行保管；现有关卡运行资源已在 assets 中。
+批量示例：`bash Tools/deliver.sh --levels 1,3,5`、`bash Tools/deliver.sh --levels 1-5`、`bash Tools/deliver.sh --all`。每关独立输出；原网站只支持读取现成单关，不再负责投放。商店配置在 [store-links.json](Tools/store-links.json)，iOS 暂用 Android 地址。
 
 ## 回归检查
 

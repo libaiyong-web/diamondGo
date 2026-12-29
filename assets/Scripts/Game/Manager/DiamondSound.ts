@@ -33,7 +33,9 @@ export class DiamondSound {
         resources.load('08_Audio/DiamondSfx',JsonAsset,(err,asset)=>{
             if(err){console.warn('DiamondSfx',err);return;}
             if(!this.ctx)return;
-            for(const [name,str] of Object.entries(asset.json as Record<string,string>)){
+            const clips = asset.json as Record<string,string>;
+            for(const name of Object.keys(clips)){
+                const str = clips[name];
                 const bytes=Uint8Array.from(atob(str),c=>c.charCodeAt(0));
                 ctx.decodeAudioData(bytes.buffer,buf=>{if(this.ctx)this.bank[name]=buf;},
                     ()=>console.warn('SFX decode failed',name));

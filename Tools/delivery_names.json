@@ -1,0 +1,12 @@
+{
+  "version": "space-0-v26",
+  "template": "{date}_P-{P}_T-{T}_C-{C}_E-{E}_G-{G}_J-{J}_L-{L}_D-{D}_M-{M}_X-{X}_Q-{channel}.{ext}",
+  "channels": {
+    "unity": "Unity",
+    "applovin": "AppLovin",
+    "google": "Google",
+    "mintegral": "Mintegral"
+  },
+  "defaults": {},
+  "levels": {}
+}

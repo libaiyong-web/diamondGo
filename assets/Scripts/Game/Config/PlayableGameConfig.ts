@@ -11,6 +11,9 @@ const { ccclass, property, executionOrder } = _decorator;
 @executionOrder(-90)
 export class PlayableGameConfig extends Component {
 
+    @property({ type: CCInteger, displayName: '当前关卡（单关打包）', min: 1, max: 100 })
+    levelId = 1;
+
     private static _instance: PlayableGameConfig | null = null;
 
     public static get instance(): PlayableGameConfig {

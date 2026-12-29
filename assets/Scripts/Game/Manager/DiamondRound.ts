@@ -1,3 +1,4 @@
+import { PlayableSDK } from '../../Framework/Tools/PlayableSDK';
 import { DiamondIce } from './DiamondIce';
 import { DiamondSound } from './DiamondSound';
 import { ColorStage, StageData } from './ColorStage';
@@ -38,7 +39,7 @@ export class DiamondRound {
     private readonly order = this.readOrder();
 
     private readOrder(): number[] {
-        const fixed = (globalThis as any).__DIAMOND_ORDER__;
+        const fixed = (window as any).__playableLoadingManaged ? (window as any).CustomGameData?.levelId : undefined;
         const query = new URLSearchParams(location.search);
         const raw = fixed ?? query.get('stage') ?? query.get('levels');
         if (raw == null) return Array.from({length:this.cfg.stageCount}, (_,i)=>i+1);
@@ -226,7 +227,6 @@ export class DiamondRound {
     }
 
     dispose() {
-        document.documentElement.removeAttribute('data-busloop-ready');
         this.disposed=true;this.sound.dispose();
         this.frame.destroy();
         this.texture.destroy();
@@ -240,7 +240,8 @@ export class DiamondRound {
     private pulse(ms:number) {
         if(!ms || this.vibrationBlocked || document.hidden || performance.now()<this.pulseUntil)return;
         try {
-            if(typeof navigator.vibrate!=='function'||navigator.userActivation?.hasBeenActive===false)return;
+            const nav = navigator as Navigator & { userActivation?: { hasBeenActive: boolean } };
+            if(typeof nav.vibrate!=='function'||nav.userActivation?.hasBeenActive===false)return;
             if(!navigator.vibrate(ms))this.vibrationBlocked=true;
             else this.pulseUntil=performance.now()+ms;
         } catch { this.vibrationBlocked=true; }
@@ -296,7 +297,6 @@ export class DiamondRound {
     tick(dt:number) {
         if (!this.ready) return;
         // Publish a complete first frame before waiting for the outer loader to fade.
-        if(this.frameReady && this.opening<0 && document.getElementById('__ole_channel_splash'))return;
         this.elapsed+=dt;
         if (!this.dirty && (this.phase==='won' || this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))) return;
         this.time+=Math.min(.08,this.elapsed);
@@ -378,11 +378,9 @@ export class DiamondRound {
         this.draw();
         this.pulse(this.feedback);
         this.texture.uploadData(this.surface);
-        // 002 工具箱以此属性同时识别首帧和游戏自管 CTA。
         if (!this.frameReady) {
             this.frameReady = true;
-            document.documentElement.setAttribute('data-busloop-ready','1');
-            (window as any).PlayableToolbox?.ready?.();
+            PlayableSDK.hideLoadingBar();
         }
     }
 

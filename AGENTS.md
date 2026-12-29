@@ -12,10 +12,8 @@
 每次先读 AiHelper/AI_START.md。玩法以本工程 AiHelper/GAME_SPEC.md 为准，不沿用其他项目的关卡、商店链接或 CTA 触发条件。
 网页自动化只用 chrome-devtools MCP（Chrome for Testing + --isolated）。如必须独立启动 Playwright 或 Puppeteer，只用 executablePath="/Users/lowe/.codex/cft/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"，使用独立临时用户目录，测试后关闭自建实例。不可用时报告，不回退到日常 Chrome 或使用其用户数据。
 
-## 打包交付（与 002 一致）
-- build/Trial 等交付目录只放最终成品（HTML 或投放平台要求的 ZIP），保留已有成品。
-- 日志、校验、测试记录和临时配置放在 build/.记录/对应目录名/，可复用脚本放 Tools/。工作文件均留在试玩文件夹内。
-- 每次交付前检查目录内容并校验成品 SHA256。
+## 打包交付
+默认按 [通用 HTML 规范](Tools/通用HTML.md) 走 Tools/deliver.sh，一关一文件，仅输出到 build/通用HTML/，严格小于 5,000,000 字节。先全批通过校验再逐个替换。日志、清单、SHA256 存 build/.记录/generic/。只裁剪隔离副本，不自动保存场景。禁止本地渠道转换、自动上传或网站同步。旧本地渠道流程已停用。禁止重新引入旧工具箱、重复加载页或渠道专属 SDK。
 
 ## 颜色标准
 关卡、预制体和新素材以 ArtSource/Official/DiamondGo_宝石图鉴.html 为准，对照表为同目录 DiamondGo_colors.json。0 是空位，1–34 按图鉴编号匹配，不从高光或阴影取色。
