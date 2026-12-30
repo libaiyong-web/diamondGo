@@ -1,0 +1,11 @@
+anim_fx_gem_tips.png
+	size: 243, 128
+	filter: Linear, Linear
+gem_tips_hd
+	bounds: 2, 2, 124, 124
+line_hd
+	bounds: 235, 10, 6, 116
+	offsets: 0, 1, 6, 118
+star_hd
+	bounds: 128, 19, 105, 107
+	offsets: 4, 3, 113, 113
