@@ -110,6 +110,7 @@ export class DiamondRound {
     private praiseTier=0;
     private praiseIndex=0;
     private praiseAge=10;
+    private readonly praiseDuration=1.35;
     private praiseQueue=0;
     private hitIndex=0;
     private updatePraise(dt:number){
@@ -386,7 +387,9 @@ export class DiamondRound {
         if (!this.ready) return;
         // Publish a complete first frame before waiting for the outer loader to fade.
         this.elapsed+=dt;
-        if (!this.dirty && (this.phase==='won' || this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))) return;
+        // 彩纸淡出后再冻结胜利页，跨过结束时间的这一帧会清除最后的残影。
+        const frozen=this.phase==='won' && this.praiseAge>=this.praiseDuration;
+        if (!this.dirty && (frozen || this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))) return;
         this.time+=Math.min(.08,this.elapsed);
         this.shake=Math.max(0,this.shake-this.elapsed);
         const delta=Math.min(.08,this.elapsed);
@@ -723,7 +726,7 @@ export class DiamondRound {
         }
         if(!this.busy&&(this.phase==='gold'||this.phase==='blue')) this.hint();
         this.hud();
-        if(this.praiseAge<1.35) this.celebrate(this.praiseAge);
+        if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
     }
 
     // Show the solution, then reveal the authored arrangement without mutating it.
@@ -948,7 +951,7 @@ export class DiamondRound {
                 this.image('Block_'+key,0,0,u*.91);c.restore();
             }
         }
-        if(this.praiseAge<1.35) this.celebrate(this.praiseAge);
+        if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
             if(index>=0 && (!b.placed || t>PlayableGameConfig.instance.idleHintDelay)){
@@ -963,7 +966,7 @@ export class DiamondRound {
 
     private celebrate(t:number){
         const c=this.ctx;
-        c.save();c.globalAlpha=clamp((1.35-t)*3);
+        c.save();c.globalAlpha=clamp((this.praiseDuration-t)*3);
         for(let i=0;i<68;i++){
             const side=i%2?1:-1, a=t-(i%8)*.026;
             if(a<=0) continue;
