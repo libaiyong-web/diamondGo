@@ -17,7 +17,7 @@ const resultButtons = [
     {dx:108,text:'下关',fill:'#426fda',edge:'#203e91',action:'next'}
 ];
 const stageDir='03_Textures/FirstStage/';
-const resultButton = {dy:76,width:96,height:44};
+const resultButton = {dy:-76,width:96,height:44};
 const colors = ['09','16'];
 // ArtSource/Official/DiamondGo_colors.json，按关卡颜色编号索引，0 为空位。
 const glassColors = [
