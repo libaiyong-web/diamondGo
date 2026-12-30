@@ -35,11 +35,11 @@ export class DiamondRound {
     private boardCenter = this.cfg.freePlay.center;
     private arrange(){
         const extra=this.layout.height-1352;
-        this.layout.top=430+extra*.35;
-        this.boardCenter=636+extra*.37;
+        this.layout.top=380+extra*.35;
+        this.boardCenter=586+extra*.37;
         this.topY=114+extra*.16;
         // 短屏为棋盘底边和发射器留出间距，空间足够时保留托盘原位。
-        this.layout.trayY=Math.max(1202+extra*.76,this.layout.top+this.cfg.rows*this.layout.cell+225);
+        this.layout.trayY=Math.max(1202+extra*.76,this.layout.top+this.cfg.rows*this.layout.cell+275);
         if(this.board) this.board.top=this.boardCenter-this.board.unit*this.board.data.height/2;
         this.replayY=this.layout.trayY-232;
     }
@@ -160,7 +160,7 @@ export class DiamondRound {
             Obstacles:['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','RoundedIceTexture'],
             SpinePages:['anim_fx_mark','anim_fx_evaluate','anim_fx_hand','anim_fx_cannon','anim_fx_night'],
             UI:['diamond_end_icon','diamond_end_green','com_img_toast_bg','com_btn_green_h174',
-                'com_img_level_progress_1','com_img_level_progress_2','com_btn_paused'],
+                'com_img_level_progress_1','com_img_level_progress_2'],
             Trays:['plate_empty','slot_empty'], Tiles:[], Gems:[], Placed:[],
         };
         for(const id of colors.concat(cfg.extraColors)){
@@ -609,7 +609,6 @@ export class DiamondRound {
             this.isNight=!this.isNight;
             this.switchTime=null;
         }
-        this.image('com_btn_paused',555,y+2,70);
         c.restore();
     }
 
