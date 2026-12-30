@@ -56,6 +56,8 @@ export class DiamondRound {
         const id = this.order[this.stage-1];
         this.sound.begin();
         this.board = id===1 ? null : new ColorStage(this.levels[id-1]);
+        this.grassClock=0;
+        this.grassExits=[];
         this.board?.guide(id);
         this.arrange();
         this.opening=advance?-.5:-1;
@@ -71,6 +73,11 @@ export class DiamondRound {
     private cannons: Rig[] = [];
     private hand: Rig;
     private mark:Rig;
+    private grassSource:{json:object,atlas:string};
+    private grassClock=0;
+    private readonly grassScale=1.2;
+    private grassFrames=new Map<number,{rig:Rig,canvas:HTMLCanvasElement,time:number}>();
+    private grassExits:{cells:number[],start:number,rig:Rig}[]=[];
     private sheets:DiamondIce[]=[];
     private opening=-1;
     private get openingRows(){return this.board?.data.height??this.cfg.rows;}
@@ -130,7 +137,7 @@ export class DiamondRound {
         const cfg = this.cfg;
         this.resize();
         const pages:Record<string,string[]> = {
-            Obstacles:['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','com_img_grass_block','RoundedIceTexture'],
+            Obstacles:['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','RoundedIceTexture'],
             SpinePages:['anim_fx_mark','anim_fx_evaluate','anim_fx_hand','anim_fx_cannon'],
             UI:['diamond_end_icon','diamond_end_green','com_img_toast_bg','com_btn_green_h174'],
             Trays:['plate_empty','slot_empty'], Tiles:[], Gems:[], Placed:[],
@@ -147,8 +154,17 @@ export class DiamondRound {
         let pending = Object.keys(pages).reduce((n,key)=>n+pages[key].length,this.order.length);
         const loaded=()=>{
             if(--pending) return;
-            sources.then(data=>{
+            sources.then(async data=>{
                 if(!data) return;
+                if(this.order.some(id=>this.levels[id-1].item04?.main?.length)){
+                    const [source,image]=await Promise.all([
+                        Rig.load('grass/anim_fx_leaf'),
+                        new Promise<ImageAsset>((resolve,reject)=>resources.load('Spine43/grass/anim_fx_leaf',
+                            ImageAsset,(err,img)=>err?reject(err):resolve(img)))
+                    ]);
+                    this.grassSource=source;
+                    this.images.leaf=image.data as unknown as CanvasImageSource;
+                }
                 const [cannon,hand,evaluate,mark]=data;
                 if(this.disposed) return;
                 this.cannons=colors.map(skin=>new Rig(this.ctx,cannon,this.images.anim_fx_cannon,skin,true));
@@ -260,7 +276,7 @@ export class DiamondRound {
             return;
         }
         if(this.board){
-            const grassBefore=this.board.grass.size;
+            const grassBefore=new Set(this.board.grass);
             if(!this.board.pick(x,y,this.busy?this.time:0)){
                 const b=this.board,col=Math.floor((x-b.left)/b.unit),row=Math.floor((y-b.top)/b.unit);
                 if(col>=0&&col<b.data.width&&row>=0&&row<b.data.height&&b.gems[row*b.data.width+col])
@@ -269,7 +285,12 @@ export class DiamondRound {
                 if(col>=0&&col<b.data.width&&row>=0&&row<b.data.height&&b.selectable(idx)&&!b.available(b.gems[idx]))this.pulse(40);
                 return;
             }
-            if(this.board.grass.size<grassBefore)this.sound.play('grass_break');
+            if(this.board.grass.size<grassBefore.size){
+                this.sound.play('grass_break');
+                const cells=this.board.batch.filter(i=>grassBefore.has(i));
+                this.grassExits.push({cells,start:this.grassClock,
+                    rig:new Rig(this.ctx,this.grassSource,this.images.leaf,'',true)});
+            }
             if(!this.busy)this.hitIndex=0;
             this.step();
         } else if (this.phase==='confirm') {
@@ -302,6 +323,7 @@ export class DiamondRound {
         this.time+=Math.min(.08,this.elapsed);
         this.shake=Math.max(0,this.shake-this.elapsed);
         const delta=Math.min(.08,this.elapsed);
+        this.grassClock+=delta;
         this.feedback=0;this.sound.tick(delta);
         if(this.opening<this.openingEnd){
             this.opening+=delta;
@@ -613,12 +635,14 @@ export class DiamondRound {
             if(!id)return;
             const col=i%cols,row=Math.floor(i/cols),x=left+(col+.5)*u,y=top+(row+.5)*u;
             const age=t-(rows-1-row)*this.openingDelay;
-            if(age<0){this.image('Block_'+color(id)+'_Collapsed',x,y,u*.79);return;}
+            const grass=b?.grass.has(i);
+            if(age<0){if(!grass)this.image('Block_'+color(id)+'_Collapsed',x,y,u*.79);return;}
             const gem=b?b.gems[i]:this.levels[0].jewel[row][col];
             const a=age-col*Math.min(.035,.04/Math.max(1,cols-1));
             if(!gem||a<=0)return;
-            const dy=y-u*.62*(1-smooth((a-.075)/.175)),size=u*(gem===id ? .79 : .93)*smooth(a/.16);
+            const dy=y-u*.62*(1-smooth((a-.075)/.175)),size=u*(gem===id&&!grass ? .79 : .93)*smooth(a/.16);
             if(b?.hidden.has(i))this.mark.draw('idle',0,x,dy,size/140);
+            else if(grass)this.drawGrass(gem,x,dy,u*smooth(a/.16));
             else this.image('Block_'+color(gem)+(gem===id?'_Collapsed':''),x,dy,size);
             if(a<.5){
                 const f=Math.sin(Math.PI*a/.5);
@@ -629,6 +653,37 @@ export class DiamondRound {
         });
         if(b)for(const sheet of this.sheets)sheet.draw(c,b,t);
         c.restore();
+    }
+
+    // leaf_b 原宽 162。每种颜色每帧只绘制一次，插槽钻石保持与普通钻石相同的正方形尺寸。
+    private drawGrass(id:number,x:number,y:number,u:number){
+        const base=162;
+        let frame=this.grassFrames.get(id);
+        if(!frame){
+            const canvas=document.createElement('canvas');
+            canvas.width=canvas.height=208;
+            const block=this.images['Block_'+(id<10?'0':'')+id] as HTMLImageElement;
+            const image=document.createElement('canvas');
+            image.width=image.height=block.width;
+            image.getContext('2d')!.drawImage(block,0,0,image.width,image.height);
+            const rig=new Rig(canvas.getContext('2d')!,this.grassSource,this.images.leaf,'',true,
+                {slot:'gem',image,scale:base*.93/(image.width*this.grassScale),x:0,y:0});
+            frame={rig,canvas,time:-1};
+            this.grassFrames.set(id,frame);
+        }
+        const {canvas,rig}=frame;
+        if(frame.time!==this.grassClock){
+            canvas.getContext('2d')!.clearRect(0,0,canvas.width,canvas.height);
+            rig.draw('idle',this.grassClock,canvas.width/2,canvas.height/2,1,0,0,true);
+            frame.time=this.grassClock;
+        }
+        const size=u*canvas.width*this.grassScale/base;
+        this.ctx.save();
+        this.ctx.beginPath();
+        this.ctx.rect(x-u/2,y-u/2,u,u);
+        this.ctx.clip();
+        this.ctx.drawImage(canvas,x-size/2,y-size/2,size,size);
+        this.ctx.restore();
     }
 
     private drawStage(b:ColorStage){
@@ -667,19 +722,22 @@ export class DiamondRound {
             const [x,y]=b.cell(i);
             this.image('Tile_'+color(id),x,y,u+.5);
             if(b.grass.has(i)){
-                // 放大草地，裁掉超出本格的光晕，避免盖住相邻钻石。
-                c.save();
-                c.beginPath();
-                c.rect(x-u/2,y-u/2,u,u);
-                c.clip();
-                this.image('com_img_grass_block',x,y,u*1.7,u*1.7);
-                c.restore();
+                this.drawGrass(b.gems[i],x,y,u);
+                return;
             }
             if(b.hidden.has(i)){
                 this.mark.draw('idle',0,x,y,u*.95/140);
-            } else if(b.gems[i]===id&&!b.grass.has(i)) seat(i,1);
+            } else if(b.gems[i]===id) seat(i,1);
             else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.93);
         });
+        for(let j=this.grassExits.length-1;j>=0;j--){
+            const {rig,start,cells}=this.grassExits[j],age=this.grassClock-start;
+            for(const i of cells){
+                const [x,y]=b.cell(i);
+                rig.draw('out',age,x,y,u*this.grassScale/162);
+            }
+            if(age>=rig.duration)this.grassExits.splice(j,1);
+        }
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
             this.mark.draw('out',t-reveal.at,x,y,u*.95/140);

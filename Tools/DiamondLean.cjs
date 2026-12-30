@@ -14,8 +14,12 @@ const rig='assets/Scripts/Game/Spine43/Rig.ts';
 const src=fs.readFileSync(rig,'utf8').replace('sp, resources','resources').replace("'Spine43/'+name, sp.SkeletonData","'Spine43/'+name+'_data', TextAsset").replace('data.skeletonJson','JSON.parse(data.text)');
 if(!src.includes("name+'_data'")||!src.includes('JSON.parse(data.text)'))throw Error('Unexpected rig loader');
 fs.writeFileSync(rig,src);
-for(const n of ['hand','cannon','evaluate']){
+for(const n of ['hand','cannon','evaluate','grass/anim_fx_leaf']){
  const base='assets/resources/Spine43/'+n;
+ if(n==='grass/anim_fx_leaf'){
+  fs.renameSync(base+'.atlas',base+'.txt');
+  fs.rmSync(base+'.atlas.meta',{force:true});
+ }
  fs.renameSync(base+'.json',base+'_data.txt');
  fs.rmSync(base+'.json.meta',{force:true});
 }
