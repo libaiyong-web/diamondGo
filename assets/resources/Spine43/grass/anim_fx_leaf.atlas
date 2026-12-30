@@ -1,0 +1,31 @@
+anim_fx_leaf.png
+	size: 272, 165
+	filter: Linear, Linear
+leaf1
+	bounds: 226, 127, 32, 36
+leaf2
+	bounds: 226, 31, 28, 22
+	offsets: 0, 0, 28, 23
+	rotate: 90
+leaf3
+	bounds: 254, 61, 16, 26
+	offsets: 0, 0, 17, 26
+leaf4
+	bounds: 226, 89, 32, 36
+leaf5
+	bounds: 226, 61, 26, 26
+leaf6
+	bounds: 250, 32, 27, 19
+	offsets: 1, 0, 28, 19
+	rotate: 90
+leaf7
+	bounds: 226, 3, 26, 21
+	rotate: 90
+leaf8
+	bounds: 249, 2, 20, 27
+leaf_b
+	bounds: 2, 2, 161, 161
+	offsets: 0, 0, 162, 162
+leaf_f
+	bounds: 165, 4, 159, 59
+	rotate: 90

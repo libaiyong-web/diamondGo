@@ -56,9 +56,11 @@ export class Rig {
         this.renderer.triangleRendering=mesh;
     }
 
+    get duration():number { return this.track?.animationEnd ?? 0; }
+
     // Sample on the game clock so pause, replay and long frames cannot desync shots.
     draw(clip:string,clock:number,x:number,y:number,scale:number,angle=0,pivot=0,loop=false){
-        if(this.clip!==clip){
+        if(this.clip!==clip || this.track?.loop!==loop){
             this.state.clearTracks();
             this.skeleton.setupPose();
             this.track=this.state.setAnimation(0,clip,loop);
