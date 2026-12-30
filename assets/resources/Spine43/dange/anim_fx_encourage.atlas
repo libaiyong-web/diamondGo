@@ -1,0 +1,60 @@
+anim_fx_encourage.png
+	size: 1897, 564
+	filter: Linear, Linear
+alarm
+	bounds: 1636, 300, 259, 262
+alarm_glow
+	bounds: 2, 13, 201, 189
+	offsets: 27, 22, 250, 250
+chip1
+	bounds: 1702, 31, 104, 83
+	offsets: 9, 9, 122, 100
+chip2
+	bounds: 837, 2, 88, 111
+	offsets: 8, 9, 104, 129
+	rotate: 90
+chip3
+	bounds: 1595, 16, 98, 105
+	offsets: 8, 9, 115, 123
+	rotate: 90
+clap_l_lg
+	bounds: 440, 210, 352, 438
+	rotate: 90
+clap_r_lg
+	bounds: 2, 204, 358, 436
+	rotate: 90
+glow_hd
+	bounds: 1564, 359, 70, 70
+	offsets: 2, 3, 74, 76
+line
+	bounds: 731, 78, 130, 104
+	offsets: 15, 13, 161, 131
+	rotate: 90
+star
+	bounds: 205, 18, 184, 213
+	offsets: 16, 18, 216, 249
+	rotate: 90
+streak
+	bounds: 950, 3, 87, 162
+	offsets: 1, 0, 89, 163
+	rotate: 90
+text_back
+	bounds: 880, 306, 682, 123
+text_choose
+	bounds: 880, 431, 754, 131
+text_great
+	bounds: 1140, 190, 468, 114
+text_nice
+	bounds: 1140, 72, 453, 116
+thumb_l_lg
+	bounds: 1610, 116, 182, 260
+	offsets: 0, 0, 188, 260
+	rotate: 90
+thumb_r_lg
+	bounds: 440, 7, 201, 289
+	offsets: 3, 2, 204, 291
+	rotate: 90
+thumb_side_lg
+	bounds: 880, 92, 212, 258
+	offsets: 0, 2, 220, 260
+	rotate: 90
