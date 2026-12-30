@@ -666,11 +666,19 @@ export class DiamondRound {
             if(!id) return;
             const [x,y]=b.cell(i);
             this.image('Tile_'+color(id),x,y,u+.5);
-            if(b.grass.has(i))this.image('com_img_grass_block',x,y,u,u);
+            if(b.grass.has(i)){
+                // 放大草地，裁掉超出本格的光晕，避免盖住相邻钻石。
+                c.save();
+                c.beginPath();
+                c.rect(x-u/2,y-u/2,u,u);
+                c.clip();
+                this.image('com_img_grass_block',x,y,u*1.7,u*1.7);
+                c.restore();
+            }
             if(b.hidden.has(i)){
                 this.mark.draw('idle',0,x,y,u*.95/140);
             } else if(b.gems[i]===id&&!b.grass.has(i)) seat(i,1);
-            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*(b.grass.has(i) ? .72 : .95));
+            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.95);
         });
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
