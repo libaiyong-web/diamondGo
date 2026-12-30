@@ -12,9 +12,11 @@ import { levelTitle } from '../UI/DiamondText';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
 const resultButtons = [
-    {dx:-54,text:'过关',fill:'#219758',edge:'#105c39',pass:true},
-    {dx:54,text:'失败',fill:'#d94959',edge:'#902137',pass:false}
+    {dx:-108,text:'过关',fill:'#219758',edge:'#105c39',action:'pass'},
+    {dx:0,text:'失败',fill:'#d94959',edge:'#902137',action:'fail'},
+    {dx:108,text:'下关',fill:'#426fda',edge:'#203e91',action:'next'}
 ];
+const stageDir='03_Textures/FirstStage/';
 const resultButton = {dy:76,width:96,height:44};
 const colors = ['09','16'];
 // ArtSource/Official/DiamondGo_colors.json，按关卡颜色编号索引，0 为空位。
@@ -53,6 +55,9 @@ export class DiamondRound {
     private readonly sound=new DiamondSound();
     private stage=1;
     private readonly order = this.readOrder();
+    private currentId=this.order[0];
+    private nextAvailable=false;
+    private loadingNext=false;
 
     private readOrder(): number[] {
         const fixed = (window as any).__playableLoadingManaged ? (window as any).CustomGameData?.levelId : undefined;
@@ -67,9 +72,10 @@ export class DiamondRound {
     }
 
     private blueAt=-1;
-    private enterStage(advance=false){
+    private enterStage(advance=false,id=this.order[this.stage-1]){
         this.blueAt=-1;this.lifted.clear();this.previousHits=0;
-        const id = this.order[this.stage-1];
+        this.currentId=id;
+        this.nextAvailable=id<this.cfg.stageCount && !!(this.levels[id] || resources.getInfoWithPath(stageDir+'stage'+(id+1),JsonAsset));
         this.sound.begin();
         this.board = id===1 ? null : new ColorStage(this.levels[id-1]);
         this.grassClock=0;
@@ -171,7 +177,6 @@ export class DiamondRound {
             pages.Trays.push(id,'plate_'+id);
         }
         if(pages.Gems.indexOf('Block_29')<0)pages.Gems.push('Block_29');
-        const dir = '03_Textures/FirstStage/';
         const rigs:RigName[]=['cannon','hand','evaluate','mark','night'];
         const sources=Promise.all(rigs.map(name=>Rig.load(name))).catch(err=>{console.error('Spine assets',err);return null;});
         let pending = Object.keys(pages).reduce((n,key)=>n+pages[key].length,this.order.length);
@@ -179,15 +184,7 @@ export class DiamondRound {
             if(--pending) return;
             sources.then(async data=>{
                 if(!data) return;
-                if(this.order.some(id=>this.levels[id-1].item04?.main?.length)){
-                    const [source,image]=await Promise.all([
-                        Rig.load('grass/anim_fx_leaf'),
-                        new Promise<ImageAsset>((resolve,reject)=>resources.load('Spine43/grass/anim_fx_leaf',
-                            ImageAsset,(err,img)=>err?reject(err):resolve(img)))
-                    ]);
-                    this.grassSource=source;
-                    this.images.leaf=image.data as unknown as CanvasImageSource;
-                }
+                if(this.order.some(id=>this.levels[id-1].item04?.main?.length))await this.loadGrass();
                 const [cannon,hand,evaluate,mark,night]=data;
                 if(this.disposed) return;
                 this.daySwitch=new Rig(this.ctx,night,this.images.anim_fx_night,'',true);
@@ -203,7 +200,7 @@ export class DiamondRound {
                 this.enterStage(); this.ready=true;
             }).catch(error=>console.error('Spine 4.3',error));
         };
-        for(const n of this.order) resources.load(dir+'stage'+n, JsonAsset, (err,asset)=>{
+        for(const n of this.order) resources.load(stageDir+'stage'+n, JsonAsset, (err,asset)=>{
             if (this.disposed) return;
             if(err) { console.error(err); return; }
             const level=this.levels[n-1]=asset.json as StageData;
@@ -222,6 +219,41 @@ export class DiamondRound {
             this.images[name] = img.data as unknown as CanvasImageSource;
             loaded();
         });
+    }
+
+    private async loadGrass(){
+        if(this.grassSource)return;
+        const [source,image]=await Promise.all([
+            Rig.load('grass/anim_fx_leaf'),
+            new Promise<ImageAsset>((resolve,reject)=>resources.load('Spine43/grass/anim_fx_leaf',
+                ImageAsset,(err,img)=>err?reject(err):resolve(img)))
+        ]);
+        this.grassSource=source;
+        this.images.leaf=image.data as unknown as CanvasImageSource;
+    }
+
+    private async nextById(){
+        if(!this.nextAvailable || this.loadingNext)return;
+        const id=this.currentId+1;
+        this.loadingNext=true;
+        try{
+            if(!this.levels[id-1]){
+                const asset=await new Promise<JsonAsset>((resolve,reject)=>resources.load(
+                    stageDir+'stage'+id,JsonAsset,(err,data)=>err?reject(err):resolve(data)));
+                this.levels[id-1]=asset.json as StageData;
+            }
+            if(this.levels[id-1].item04?.main?.length)await this.loadGrass();
+            if(this.disposed || !this.loadingNext)return;
+            // 跳到选关列表内时同步游标，列表外保留原游标供「过关」继续。
+            const index=this.order.indexOf(id);
+            if(index>=0)this.stage=index+1;
+            this.busy=false;
+            this.enterStage(true,id);
+        }catch(err){
+            console.error('无法进入第'+id+'关',err);
+        }finally{
+            this.loadingNext=false;
+        }
     }
 
     resize() {
@@ -260,6 +292,7 @@ export class DiamondRound {
     }
 
     reset() {
+        this.loadingNext=false;
         this.busy=false;
         this.stage=1; if(this.ready) this.enterStage();
         this.progress=this.time=this.shake=0;
@@ -309,7 +342,7 @@ export class DiamondRound {
     }
 
     tap(pos:Vec2) {
-        if (!this.ready) return;
+        if (!this.ready || this.loadingNext) return;
         const x=(pos.x-this.ox)/this.scale, y=(view.getVisibleSize().height-pos.y-this.oy)/this.scale;
         const l=this.layout, cfg=this.cfg;
         if(!this.ended && PlayableGameConfig.instance.showResultButtons){
@@ -317,7 +350,8 @@ export class DiamondRound {
             if(Math.abs(y-this.topY-dy)<=height/2){
                 for(const button of resultButtons){
                     if(Math.abs(x-l.hudX-button.dx)<=width/2){
-                        this.selectResult(button.pass);
+                        if(button.action==='next')void this.nextById();
+                        else this.selectResult(button.action==='pass');
                         return;
                     }
                 }
@@ -384,7 +418,7 @@ export class DiamondRound {
     }
 
     tick(dt:number) {
-        if (!this.ready) return;
+        if (!this.ready || this.loadingNext) return;
         // Publish a complete first frame before waiting for the outer loader to fade.
         this.elapsed+=dt;
         // 彩纸淡出后再冻结胜利页，跨过结束时间的这一帧会清除最后的残影。
@@ -435,7 +469,7 @@ export class DiamondRound {
                 this.hitIndex++;this.praiseQueue++;
             }
             // VictoryView: .65s entrance delay minus .10s confetti lead.
-            const confetti=b.complete && this.order[this.stage-1]>=5;
+            const confetti=b.complete && this.currentId>=5;
             if(this.time>=b.duration+(confetti ? .55 : 0)){
                 b.commit();if(b.stuck)this.failStage();
                 this.busy=false; this.time=0;
@@ -478,7 +512,7 @@ export class DiamondRound {
         }
     }
 
-    retryStage(){ this.enterStage(); }
+    retryStage(){ this.enterStage(false,this.currentId); }
 
     private report(percent:number){
         if(percent===this.progress) return;
@@ -585,8 +619,10 @@ export class DiamondRound {
         this.ctx.save();
         for(const button of resultButtons){
             const x=this.layout.hudX+button.dx;
-            this.box(x-width/2,y-height/2,width,height,12,button.fill,button.edge,2);
-            this.label(button.text,x,y,22,'white',button.edge);
+            const disabled=button.action==='next' && !this.nextAvailable;
+            const edge=disabled?'#535a73':button.edge;
+            this.box(x-width/2,y-height/2,width,height,12,disabled?'#858fa7':button.fill,edge,2);
+            this.label(button.text,x,y,22,'white',edge);
         }
         this.ctx.restore();
     }
@@ -595,7 +631,7 @@ export class DiamondRound {
         const c=this.ctx,y=this.topY,x=this.layout.hudX;
         c.save();
         this.box(x-102,y-45,204,90,15,'#757eac','#57628d',2);
-        this.label(levelTitle(this.order[this.stage-1]),x,y-13,29,'white','#301e1a',184);
+        this.label(levelTitle(this.currentId),x,y-13,29,'white','#301e1a',184);
         const percent=this.progress,barY=y+22;
         this.sliced('com_img_level_progress_2',x+8,barY,142,24,12,10);
         if(percent>0){
@@ -823,7 +859,7 @@ export class DiamondRound {
             const [x,y]=b.cell(idx),key=color(b.goal[idx]);
             const pop=1-clamp(hit/.19);
             const wave=finish>g.waveDelay?1-clamp(Math.abs(Math.hypot(x-this.layout.boardX,y-this.boardCenter)-420*(finish-g.waveDelay))/95):0;
-            if(this.order[this.stage-1]>=5 && finish>g.waveDelay){
+            if(this.currentId>=5 && finish>g.waveDelay){
                 if(wave>0)this.lifted.add(idx);
                 else if(this.lifted.delete(idx))this.feedback=40;
             }

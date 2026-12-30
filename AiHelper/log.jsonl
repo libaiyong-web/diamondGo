@@ -13,3 +13,4 @@
 {"d":"2026-12-30","k":"功能调整","t":"每颗钻石起飞后，草地延迟 500 毫秒播放 out。","f":["assets/Scripts/Game/Config/PlayableGameConfig.ts"]}
 {"d":"2026-12-30","k":"功能开发","t":"增加关卡编号、落位进度、昼夜切换动画和暂停图标，单关导出保留相关资源。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/UI/DiamondText.ts","Tools/DiamondLean.cjs","Tools/level_pack.py"]}
 {"d":"2026-12-30","k":"功能开发","t":"关卡信息下方新增默认隐藏的过关、失败按钮，支持切关与失败重试。","f":["assets/Scripts/Game/Config/PlayableGameConfig.ts","assets/Scripts/Game/Manager/DiamondRound.ts"]}
+{"d":"2026-12-30","k":"功能开发","t":"增加下关按钮，按实际编号加载相邻关卡，保留过关选关顺序和当前关重试。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Config/PlayableGameConfig.ts"]}
