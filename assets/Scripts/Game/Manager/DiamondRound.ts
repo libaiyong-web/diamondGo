@@ -882,11 +882,12 @@ export class DiamondRound {
             if(!cover.left||cover.parents.some(k=>b.glass[k].left>0))continue;
             const r=cover.rect,w=r.width*u,h=r.height*u;
             const x=b.left+(r.x+r.width/2)*u,y=b.top+(r.y+r.height/2)*u;
+            // 两张原图的圆角范围不同。蒙版内缩 2px，九宫格切线与外框对齐。
+            const inset=2,corner=Math.min(22,u*.55,w/2+inset,h/2+inset);
             c.save();c.globalAlpha=.55;
-            this.image('GlassCover_Frost_261218',x,y,w,h);
+            this.sliced('GlassCover_Frost_261218',x,y,w,h,36,corner-inset);
             c.restore();
-            // Keep the full rounded corners of the 277px frame outside the stretch bands.
-            this.sliced('img_bolizhao_kuang',x,y,w+4,h+4,52,Math.min(22,u*.55));
+            this.sliced('img_bolizhao_kuang',x,y,w+2*inset,h+2*inset,52,corner);
             const size=Math.min(46,w*.45,h*.8);
             this.glassLabel(x,y-h/2-2,size,cover.left,r.color);
         }
