@@ -617,7 +617,7 @@ export class DiamondRound {
             const gem=b?b.gems[i]:this.levels[0].jewel[row][col];
             const a=age-col*Math.min(.035,.04/Math.max(1,cols-1));
             if(!gem||a<=0)return;
-            const dy=y-u*.62*(1-smooth((a-.075)/.175)),size=u*(gem===id ? .79 : .95)*smooth(a/.16);
+            const dy=y-u*.62*(1-smooth((a-.075)/.175)),size=u*(gem===id ? .79 : .93)*smooth(a/.16);
             if(b?.hidden.has(i))this.mark.draw('idle',0,x,dy,size/140);
             else this.image('Block_'+color(gem)+(gem===id?'_Collapsed':''),x,dy,size);
             if(a<.5){
@@ -678,7 +678,7 @@ export class DiamondRound {
             if(b.hidden.has(i)){
                 this.mark.draw('idle',0,x,y,u*.95/140);
             } else if(b.gems[i]===id&&!b.grass.has(i)) seat(i,1);
-            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.95);
+            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.93);
         });
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
@@ -738,7 +738,7 @@ export class DiamondRound {
                 const [x0,y0]=b.cell(idx),[px,py]=this.trayCell(x,v.stock+j);
                 const arc=Math.sin(p*Math.PI);
                 c.save();c.translate(x0+(px-x0)*p,y0+(py-y0)*p*p-arc*23);
-                c.rotate(.32*arc);this.image('Block_'+key,0,0,(1-p*p)*(u*.95-size)+size);c.restore();
+                c.rotate(.32*arc);this.image('Block_'+key,0,0,(1-p*p)*(u*.93-size)+size);c.restore();
             });
             for(let j=0;j<fired;j++){
                 const age=clock-v.times[j],idx=v.targets[j];
