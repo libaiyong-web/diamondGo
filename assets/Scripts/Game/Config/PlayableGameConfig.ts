@@ -14,6 +14,9 @@ export class PlayableGameConfig extends Component {
     @property({ type: CCInteger, displayName: '当前关卡（单关打包）', min: 1, max: 100 })
     levelId = 1;
 
+    @property({ displayName: '显示过关和失败按钮', tooltip: '在顶部关卡信息下方显示过关、失败两个调试按钮，默认关闭' })
+    public showResultButtons = false;
+
     private static _instance: PlayableGameConfig | null = null;
 
     public static get instance(): PlayableGameConfig {

@@ -10,6 +10,15 @@ export function locale(tag: string) {
 
 const language = locale(new URLSearchParams(location.search).get('lang') || navigator.language || 'en');
 
+export function levelTitle(id:number):string {
+    const titles:Record<string,string> = {
+        ZH_CN:'第#关',ZH_TW:'第#關',JA:'レベル#',KO:'레벨 #',VI:'Cấp #',AR:'المستوى #',
+        DE:'Level #',FR:'Niveau #',ES:'Nivel #',IT:'Livello #',PL:'Poziom #',
+        NL:'Level #',TR:'Seviye #',PT:'Nível #',RU:'Уровень #'
+    };
+    return (titles[language] || 'Level #').replace('#',String(id));
+}
+
 @ccclass('DiamondText')
 export class DiamondText {
     @property({ type: CCString, displayName: "越南语"})

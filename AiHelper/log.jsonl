@@ -11,3 +11,5 @@
 {"d":"2026-12-30","k":"功能开发","t":"草地改用 anim_fx_leaf，gem 插槽保持 93% 格宽，收集时播放 out。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Spine43/Rig.ts","Tools/DiamondLean.cjs"]}
 {"d":"2026-12-30","k":"功能调整","t":"每格草地按对应钻石起飞时间延迟 1.5 秒播放 out。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Config/PlayableGameConfig.ts"]}
 {"d":"2026-12-30","k":"功能调整","t":"每颗钻石起飞后，草地延迟 500 毫秒播放 out。","f":["assets/Scripts/Game/Config/PlayableGameConfig.ts"]}
+{"d":"2026-12-30","k":"功能开发","t":"增加关卡编号、落位进度、昼夜切换动画和暂停图标，单关导出保留相关资源。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/UI/DiamondText.ts","Tools/DiamondLean.cjs","Tools/level_pack.py"]}
+{"d":"2026-12-30","k":"功能开发","t":"关卡信息下方新增默认隐藏的过关、失败按钮，支持切关与失败重试。","f":["assets/Scripts/Game/Config/PlayableGameConfig.ts","assets/Scripts/Game/Manager/DiamondRound.ts"]}

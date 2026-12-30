@@ -41,6 +41,7 @@ def stage(dst,n):
             colors.update(f'{x:02}' for x in row if x>0)
     for folder in ['Trays','Tiles','Placed','Gems']:
         for f in (tex/folder).glob('*.png'):
+            if folder=='Gems' and f.stem=='Block_29': continue
             m=re.fullmatch(r'(?:Tile_|Block_|plate_)?(\d+)(?:_Collapsed)?',f.stem)
             if m and m[1] not in colors:
                 f.unlink()

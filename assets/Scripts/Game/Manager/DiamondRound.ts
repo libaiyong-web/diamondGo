@@ -8,8 +8,14 @@ import { BoardFit2D } from '../../Framework/Tools/BoardFit2D';
 import { InputLock } from '../../Framework/Tools/InputLock';
 import { PlayableGameConfig } from '../Config/PlayableGameConfig';
 import { PlayableUI } from '../UI/PlayableUI';
+import { levelTitle } from '../UI/DiamondText';
 
-type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won';
+type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
+const resultButtons = [
+    {dx:-54,text:'过关',fill:'#219758',edge:'#105c39',pass:true},
+    {dx:54,text:'失败',fill:'#d94959',edge:'#902137',pass:false}
+];
+const resultButton = {dy:76,width:96,height:44};
 const colors = ['09','16'];
 // ArtSource/Official/DiamondGo_colors.json，按关卡颜色编号索引，0 为空位。
 const glassColors = [
@@ -28,10 +34,12 @@ export class DiamondRound {
     private replayY = this.cfg.freePlay.replayY;
     private boardCenter = this.cfg.freePlay.center;
     private arrange(){
-        const extra=this.layout.height-1280;
-        this.layout.trayY=1130+extra*.76;
-        this.layout.top=258+extra*.35;
-        this.boardCenter=464+extra*.37;
+        const extra=this.layout.height-1352;
+        this.layout.top=430+extra*.35;
+        this.boardCenter=636+extra*.37;
+        this.topY=114+extra*.16;
+        // 短屏为棋盘底边和发射器留出间距，空间足够时保留托盘原位。
+        this.layout.trayY=Math.max(1202+extra*.76,this.layout.top+this.cfg.rows*this.layout.cell+225);
         if(this.board) this.board.top=this.boardCenter-this.board.unit*this.board.data.height/2;
         this.replayY=this.layout.trayY-232;
     }
@@ -80,6 +88,10 @@ export class DiamondRound {
     private skins:Record<number,Rig>={};
     private cannons: Rig[] = [];
     private hand: Rig;
+    private daySwitch: Rig;
+    private topY=64;
+    private isNight=false;
+    private switchTime:number|null=null;
     private mark:Rig;
     private grassSource:{json:object,atlas:string};
     private grassClock=0;
@@ -146,8 +158,9 @@ export class DiamondRound {
         this.resize();
         const pages:Record<string,string[]> = {
             Obstacles:['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','RoundedIceTexture'],
-            SpinePages:['anim_fx_mark','anim_fx_evaluate','anim_fx_hand','anim_fx_cannon'],
-            UI:['diamond_end_icon','diamond_end_green','com_img_toast_bg','com_btn_green_h174'],
+            SpinePages:['anim_fx_mark','anim_fx_evaluate','anim_fx_hand','anim_fx_cannon','anim_fx_night'],
+            UI:['diamond_end_icon','diamond_end_green','com_img_toast_bg','com_btn_green_h174',
+                'com_img_level_progress_1','com_img_level_progress_2','com_btn_paused'],
             Trays:['plate_empty','slot_empty'], Tiles:[], Gems:[], Placed:[],
         };
         for(const id of colors.concat(cfg.extraColors)){
@@ -156,8 +169,9 @@ export class DiamondRound {
             pages.Placed.push('Block_'+id+'_Collapsed');
             pages.Trays.push(id,'plate_'+id);
         }
+        if(pages.Gems.indexOf('Block_29')<0)pages.Gems.push('Block_29');
         const dir = '03_Textures/FirstStage/';
-        const rigs:RigName[]=['cannon','hand','evaluate','mark'];
+        const rigs:RigName[]=['cannon','hand','evaluate','mark','night'];
         const sources=Promise.all(rigs.map(name=>Rig.load(name))).catch(err=>{console.error('Spine assets',err);return null;});
         let pending = Object.keys(pages).reduce((n,key)=>n+pages[key].length,this.order.length);
         const loaded=()=>{
@@ -173,8 +187,9 @@ export class DiamondRound {
                     this.grassSource=source;
                     this.images.leaf=image.data as unknown as CanvasImageSource;
                 }
-                const [cannon,hand,evaluate,mark]=data;
+                const [cannon,hand,evaluate,mark,night]=data;
                 if(this.disposed) return;
+                this.daySwitch=new Rig(this.ctx,night,this.images.anim_fx_night,'',true);
                 this.cannons=colors.map(skin=>new Rig(this.ctx,cannon,this.images.anim_fx_cannon,skin,true));
                 this.mark=new Rig(this.ctx,mark,this.images.anim_fx_mark);
                 this.hand=new Rig(this.ctx,hand,this.images.anim_fx_hand,'',true);
@@ -211,7 +226,7 @@ export class DiamondRound {
     resize() {
         const {width:w,height:h} = view.getVisibleSize();
         const l = this.layout;
-        l.height=Math.max(1280,Math.min(1640,l.width*h/w));
+        l.height=Math.max(1352,Math.min(1712,l.width*h/w));
         this.arrange();
         this.scale = Math.min(w/l.width,h/l.height);
         // Keep the dock above the CTA, using existing whitespace first.
@@ -271,13 +286,54 @@ export class DiamondRound {
         } catch { this.vibrationBlocked=true; }
     }
 
+    private get ended(){return this.phase==='won'||this.phase==='lost';}
+
+    private failStage(){
+        this.phase='lost';
+        this.sound.fail();
+        PlayableUI.instance?.showEndScreen(false);
+    }
+
+    private selectResult(pass:boolean){
+        this.busy=false;
+        this.opening=this.openingEnd;
+        this.praiseAge=10;
+        this.dirty=true;
+        this.sound.begin();
+        if(pass){
+            this.report(100);
+            this.sound.win();
+            this.advance();
+        }else this.failStage();
+    }
+
     tap(pos:Vec2) {
-        if (!this.ready || this.opening<this.openingEnd || InputLock.isLocked || (this.busy && (this.board ? this.board.complete : this.phase!=='gold'||this.blueAt>=0))) return;
+        if (!this.ready) return;
         const x=(pos.x-this.ox)/this.scale, y=(view.getVisibleSize().height-pos.y-this.oy)/this.scale;
         const l=this.layout, cfg=this.cfg;
-        if (this.phase==='won' || this.board?.stuck) {
+        if(!this.ended && PlayableGameConfig.instance.showResultButtons){
+            const {dy,width,height}=resultButton;
+            if(Math.abs(y-this.topY-dy)<=height/2){
+                for(const button of resultButtons){
+                    if(Math.abs(x-l.hudX-button.dx)<=width/2){
+                        this.selectResult(button.pass);
+                        return;
+                    }
+                }
+            }
+        }
+        if(!this.ended && Math.abs(y-this.topY)<=39 && Math.abs(x-655)<=57){
+            if(this.switchTime===null){
+                this.switchTime=0;
+                this.dirty=true;
+                this.sound.play('ui_click_01');
+            }
+            return;
+        }
+        if (this.opening<this.openingEnd || InputLock.isLocked || (this.busy && (this.board ? this.board.complete : this.phase!=='gold'||this.blueAt>=0))) return;
+        if (this.ended) {
             const ui=PlayableUI.instance;
-            if (this.board?.stuck && this.phase!=='won' && Math.abs(x-l.hudX)<=150 && Math.abs(y-this.replayY)<=46)
+            if (this.phase==='lost' && Math.abs(x-l.hudX)<=150 && Math.abs(y-this.replayY)<=46)
                 this.replay(true);
             else if (ui?.hasDownload && Math.abs(x-l.hudX)<=192 && Math.abs(y-this.endLayout(true).action)<=56)
                 ui.downloadEnd();
@@ -334,6 +390,7 @@ export class DiamondRound {
         this.time+=Math.min(.08,this.elapsed);
         this.shake=Math.max(0,this.shake-this.elapsed);
         const delta=Math.min(.08,this.elapsed);
+        if(this.switchTime!==null)this.switchTime+=delta;
         this.grassClock+=delta;
         this.feedback=0;this.sound.tick(delta);
         if(this.opening<this.openingEnd){
@@ -377,7 +434,7 @@ export class DiamondRound {
             // VictoryView: .65s entrance delay minus .10s confetti lead.
             const confetti=b.complete && this.order[this.stage-1]>=5;
             if(this.time>=b.duration+(confetti ? .55 : 0)){
-                b.commit();if(b.stuck){this.sound.fail();PlayableUI.instance?.showEndScreen(false);}
+                b.commit();if(b.stuck)this.failStage();
                 this.busy=false; this.time=0;
                 if(b.complete) {
                     this.advance();
@@ -394,7 +451,7 @@ export class DiamondRound {
                 if(landed>this.previousHits)this.feedback=landed===n?40:20;
                 this.previousHits=landed;
                 this.sound.update(0,landed*2);
-                const percent=Math.round(landed/n*100);
+                const percent=Math.floor(100*landed/n);
                 this.report(percent);
                 if(landed===n && this.hitIndex===0){this.hitIndex=2;this.praiseQueue+=2;}
             }
@@ -409,6 +466,7 @@ export class DiamondRound {
         }
         this.updatePraise(delta);
         this.draw();
+        if(!this.ended && PlayableGameConfig.instance.showResultButtons)this.drawResultButtons();
         this.pulse(this.feedback);
         this.texture.uploadData(this.surface);
         if (!this.frameReady) {
@@ -518,15 +576,70 @@ export class DiamondRound {
                 this.layout.trayY+(centerY-art.source/2)*scale];
     }
 
+    private drawResultButtons(){
+        const {dy,width,height}=resultButton;
+        const y=this.topY+dy;
+        this.ctx.save();
+        for(const button of resultButtons){
+            const x=this.layout.hudX+button.dx;
+            this.box(x-width/2,y-height/2,width,height,12,button.fill,button.edge,2);
+            this.label(button.text,x,y,22,'white',button.edge);
+        }
+        this.ctx.restore();
+    }
+
+    private drawTopUI(){
+        const c=this.ctx,y=this.topY,x=this.layout.hudX;
+        c.save();
+        this.box(x-102,y-45,204,90,15,'#757eac','#57628d',2);
+        this.label(levelTitle(this.order[this.stage-1]),x,y-13,29,'white','#301e1a',184);
+        const percent=this.progress,barY=y+22;
+        this.sliced('com_img_level_progress_2',x+8,barY,142,24,12,10);
+        if(percent>0){
+            c.save();c.beginPath();c.rect(x-61,barY-11,138*percent/100,22);c.clip();
+            this.sliced('com_img_level_progress_1',x+8,barY,138,20,10,9);
+            c.restore();
+        }
+        this.image('Block_29',x-63,barY,32);
+        this.label(percent+'%',x+10,barY,19,'white','#191725');
+        const time=this.switchTime;
+        const clip=time!==null?(this.isNight?'night2day':'day2night'):(this.isNight?'night_idle':'day_idle');
+        this.daySwitch.draw(clip,time??0,655,y,108/162);
+        if(time!==null && time>=this.daySwitch.duration){
+            this.isNight=!this.isNight;
+            this.switchTime=null;
+        }
+        this.image('com_btn_paused',555,y+2,70);
+        c.restore();
+    }
+
+    private drawBackground(){
+        const c=this.ctx,w=this.surface.width,h=this.surface.height;
+        // 首帧仍是待机轨道，切换轨道开始后按 Spine 的实际时长混合两套背景。
+        const duration=this.daySwitch.duration;
+        const t=this.switchTime!==null && duration>0 ? clamp(this.switchTime/duration) : 0;
+        const mix=t*t*(3-2*t);
+        const night=this.isNight?1-mix:mix;
+        c.save();c.resetTransform();
+        if(night<1){
+            c.fillStyle='#A5ADDE';
+            c.fillRect(0,0,w,h);
+        }
+        if(night>0){
+            c.globalAlpha=night;
+            c.fillStyle='#383757';
+            c.fillRect(0,0,w,h);
+        }
+        c.restore();
+    }
+
     private draw() {
         const c=this.ctx,l=this.layout,g=this.cfg,t=this.time,u=l.cell;
         const firing=this.phase==='fire',won=this.phase==='won';
         const shot=t-g.windup;
         const finish=firing?shot-g.fireDuration-(this.groups[0].length-1)*g.fireInterval:won?10:-1;
-        c.save();c.resetTransform();
-        const bg=c.createLinearGradient(0,0,0,this.surface.height);
-        bg.addColorStop(0,'#939fd3');bg.addColorStop(.39,'#c4d0f4');bg.addColorStop(1,'#8a97ce');
-        c.fillStyle=bg;c.fillRect(0,0,this.surface.width,this.surface.height);c.restore();
+        this.drawBackground();
+        if(!this.ended)this.drawTopUI();
         // Keep the original vertical stack on wide devices.
         const count=this.board?.trays.length??2;
         const dockWidth=count*164*this.trayScale+20;
@@ -928,7 +1041,7 @@ export class DiamondRound {
     private endLayout(download:boolean){
         const center=(view.getVisibleSize().height/2-this.oy)/this.scale;
         const gap=Math.min(1.15,this.layout.height/1280);
-        const retry=this.phase!=='won' && this.board?.stuck;
+        const retry=this.phase==='lost';
         const y=center+(download && retry ? -62 : download || retry ? 0 : 80);
         return {icon:y-214*gap,title:y-46*gap,caption:y+52*gap,
             action:y+204*gap,retry:y+204*gap+(download?140:0)};
@@ -937,10 +1050,10 @@ export class DiamondRound {
     private hud(){
         const ui=PlayableUI.instance!;
         const l=this.layout,c=this.ctx,x=l.hudX;
-        if(this.board?.stuck || this.phase==='won'){
+        if(this.ended){
             const download=ui.hasDownload;
             const pos=this.endLayout(download);
-            const stuck=this.phase!=='won' && this.board?.stuck;
+            const stuck=this.phase==='lost';
             const status=stuck?ui.fullText.read():this.order.length===1?ui.completeText.read():ui.allText.read().replace('{n}',String(this.order.length));
             c.save();
             c.fillStyle='#101c49df';
