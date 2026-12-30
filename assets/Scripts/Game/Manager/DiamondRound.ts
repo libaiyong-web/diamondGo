@@ -11,6 +11,14 @@ import { PlayableUI } from '../UI/PlayableUI';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won';
 const colors = ['09','16'];
+// ArtSource/Official/DiamondGo_colors.json，按关卡颜色编号索引，0 为空位。
+const glassColors = [
+    null, 0xFF0000, 0xDC143C, 0xFF4500, 0xA52A2A, 0xFF7F00, 0xFFA500, 0xF4A460,
+    0xA0522D, 0xFFFF99, 0xF5DEB3, 0x006400, 0x808000, 0x7FFF00, 0x3CB371,
+    0x00FFFF, 0x87CEEB, 0x008080, 0x0000FF, 0x00008B, 0xADD8E6, 0x800080,
+    0x4B0082, 0x9370DB, 0xFF69B4, 0xFF1493, 0xC0C0C0, 0x696969, 0x000000,
+    0xFFFFFF, 0x663A3A, 0x0EB83C, 0xB3C3FF, 0x5A2B63, 0x4DB8FF
+];
 const clamp = (x:number) => Math.max(0, Math.min(1,x));
 
 // Web Mobile: reuse one Cocos sprite and one backing texture across all stages.
@@ -768,7 +776,7 @@ export class DiamondRound {
             // Keep the full rounded corners of the 277px frame outside the stretch bands.
             this.sliced('img_bolizhao_kuang',x,y,w+4,h+4,52,Math.min(22,u*.55));
             const size=Math.min(46,w*.45,h*.8);
-            this.glassLabel(x,y-h/2-2,size,cover.left,'Block_'+color(r.color));
+            this.glassLabel(x,y-h/2-2,size,cover.left,r.color);
         }
         const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164*this.trayScale;
         for(let k=0;k<b.trays.length;k++){
@@ -870,8 +878,8 @@ export class DiamondRound {
         this.hand.draw('point',this.time,hx,hy,.57,0,0,true);
     }
 
-    private glassLabel(x:number,y:number,size:number,count:number,gem:string){
-        const key='glassLabelOrange';
+    private glassLabel(x:number,y:number,size:number,count:number,id:number){
+        const key='glassLabel_'+id;
         if(!this.images[key]){
             const source=this.images.GlassCover_Label_261218 as HTMLImageElement;
             const canvas=document.createElement('canvas');
@@ -879,13 +887,14 @@ export class DiamondRound {
             canvas.height=source.height;
             const tint=canvas.getContext('2d')!;
             tint.drawImage(source,0,0);
-            // Multiply by #F4A65E once, preserving the border shading and alpha.
+            const rgb=glassColors[id] ?? 0xFFFFFF;
+            const red=(rgb>>16)/255,green=((rgb>>8)&255)/255,blue=(rgb&255)/255;
             const pixels=tint.getImageData(0,0,canvas.width,canvas.height);
             const data=pixels.data;
             for(let i=0;i<data.length;i+=4){
-                data[i]*=244/255;
-                data[i+1]*=166/255;
-                data[i+2]*=94/255;
+                data[i]*=red;
+                data[i+1]*=green;
+                data[i+2]*=blue;
             }
             tint.putImageData(pixels,0,0);
             this.images[key]=canvas;
@@ -894,8 +903,9 @@ export class DiamondRound {
         c.font='900 '+fontSize+'px "PingFang SC",sans-serif';
         const width=c.measureText(text).width;
         const plateWidth=size*2+40+width-c.measureText('88').width;
-        this.sliced(key,x,y,plateWidth,size,36,size*36/84);
-        this.image(gem,x-(width+size*.12)/2,y,size*.74);
+        const plateHeight=size*.9;
+        this.sliced(key,x,y,plateWidth,plateHeight,36,plateHeight*36/84);
+        this.image('Block_'+(id<10?'0':'')+id,x-(width+size*.12)/2,y,size*.74);
         this.label(text,x+size*.43,y,fontSize,'white','#273760');
     }
 
