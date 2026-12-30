@@ -75,6 +75,7 @@ export class DiamondRound {
     private enterStage(advance=false,id=this.order[this.stage-1]){
         this.blueAt=-1;this.lifted.clear();this.previousHits=0;
         this.currentId=id;
+        this.setDiamondAlert(false);
         this.isDange=false;
         this.encourageClip='';
         this.encourageAge=0;
@@ -108,7 +109,7 @@ export class DiamondRound {
     private grassSource:{json:object,atlas:string};
     private grassClock=0;
     private readonly grassScale=1.2;
-    private grassFrames=new Map<number,{rig:Rig,canvas:HTMLCanvasElement,time:number}>();
+    private grassFrames=new Map<number,{rig:Rig,canvas:HTMLCanvasElement,time:number,gem?:HTMLCanvasElement}>();
     private grassExits=new Map<number,{depart:number,gem:number,rig?:Rig,sound:boolean}>();
     private sheets:DiamondIce[]=[];
     private opening=-1;
@@ -119,6 +120,69 @@ export class DiamondRound {
     private get openingDelay(){return Math.min(1/this.openingRows,.05);}
     private get openingEnd(){return this.openingRows*this.openingDelay+.3;}
 
+
+    private diamondAlert=false;
+    private diamondLightAge=0;
+    private readonly litDiamonds=new Set<number>();
+    private gemTips:Rig;
+    private readonly gemFrame=document.createElement('canvas');
+
+    private shouldAlertDiamonds(){
+        const b=this.board;
+        // 首关两组各 20 颗，收齐后才同时发射，发射期间没有空炮塔。
+        if(!b || this.ended || this.opening<this.openingEnd)return false;
+        const empty=b.trays.reduce((n,v)=>n+(v.id?0:1),0);
+        if(!empty)return false;
+        let colorsLeft=0;
+        for(const [id,count] of b.remaining){
+            let left=count;
+            // remaining 在整轮提交时更新，先扣除本轮已经落位的钻石。
+            if(this.busy)for(const tray of b.trays){
+                if(tray.id===id)left-=b.landed(tray,this.time);
+            }
+            if(left<=0)continue;
+            colorsLeft++;
+            if(left>=10 || colorsLeft>empty)return false;
+        }
+        return colorsLeft>0;
+    }
+
+    private setDiamondAlert(active:boolean){
+        if(active===this.diamondAlert)return;
+        this.diamondAlert=active;
+        this.diamondLightAge=0;
+        if(!active)this.hideAllDiamondLight();
+    }
+
+    private updateDiamondAlert(dt:number){
+        const wasActive=this.diamondAlert;
+        this.setDiamondAlert(this.shouldAlertDiamonds());
+        if(!this.diamondAlert || !wasActive)return;
+        const previous=this.diamondLightAge;
+        this.diamondLightAge+=dt;
+        if(previous<5 && this.diamondLightAge>=5-1e-9){
+            this.diamondLightAge=Math.max(5,this.diamondLightAge);
+            this.showAllDiamondLight();
+        }
+    }
+
+    private showAllDiamondLight(){
+        const b=this.board;
+        if(!b)return;
+        b.gems.forEach((id,i)=>{
+            if(id && (id!==b.goal[i] || b.grass.has(i)))this.litDiamonds.add(i);
+        });
+    }
+
+    private hideAllDiamondLight(){
+        // 所有发光标记集中在这里，飞行和炮塔不持有独立特效。
+        this.litDiamonds.clear();
+    }
+
+    private drawDiamondLight(c:CanvasRenderingContext2D,x:number,y:number,size:number){
+        const width=size*this.gemFrame.width/124;
+        c.drawImage(this.gemFrame,x-width/2,y-width/2,width,width);
+    }
 
     private isDange=false;
     private encourage:Rig;
@@ -248,9 +312,22 @@ export class DiamondRound {
         const levels=ids.map(id=>this.levels[id-1]);
         const tasks:Promise<void>[]=[];
         if(!this.encourage)tasks.push(this.loadEncourage());
+        if(!this.gemTips)tasks.push(this.loadGemTips());
         if(levels.some(level=>level.item04?.main?.length))tasks.push(this.loadGrass());
         if(levels.some(level=>level.difficulty===2||level.difficulty===3))tasks.push(this.loadAlerts());
         await Promise.all(tasks);
+    }
+
+    private async loadGemTips(){
+        const name='diamondAlert/anim_fx_gem_tips';
+        const [source,image]=await Promise.all([
+            Rig.load(name),
+            new Promise<ImageAsset>((resolve,reject)=>resources.load('Spine43/'+name,ImageAsset,
+                (err,img)=>err?reject(err):resolve(img)))
+        ]);
+        if(this.disposed)return;
+        this.gemFrame.width=this.gemFrame.height=192;
+        this.gemTips=new Rig(this.gemFrame.getContext('2d')!,source,image.data as unknown as CanvasImageSource,'',true);
     }
 
     private async loadEncourage(){
@@ -366,6 +443,7 @@ export class DiamondRound {
     }
 
     dispose() {
+        this.setDiamondAlert(false);
         this.disposed=true;this.sound.dispose();
         this.frame.destroy();
         this.texture.destroy();
@@ -389,6 +467,7 @@ export class DiamondRound {
     private get ended(){return this.phase==='won'||this.phase==='lost';}
 
     private failStage(){
+        this.setDiamondAlert(false);
         this.phase='lost';
         this.sound.fail();
         PlayableUI.instance?.showEndScreen(false);
@@ -452,6 +531,8 @@ export class DiamondRound {
                 if(col>=0&&col<b.data.width&&row>=0&&row<b.data.height&&b.selectable(idx)&&!b.available(b.gems[idx]))this.pulse(40);
                 return;
             }
+            for(const cell of this.board.batch)this.litDiamonds.delete(cell);
+            this.updateDiamondAlert(0);
             if(this.board.grass.size<grassBefore.size){
                 const board=this.board,gem=board.held!.id;
                 let sound=true;
@@ -519,6 +600,7 @@ export class DiamondRound {
                 if(sheet.tick(delta,count,b.timing.breakDelay)){this.feedback=40;this.sound.play('ice_break');}
             });
         }
+        this.updateDiamondAlert(this.elapsed);
         this.elapsed=0; this.dirty=false;
         const cfg=this.cfg, firing=this.phase==='fire';
         // Use the same last-hit clock as the wave renderer, not the audio unlock time.
@@ -550,6 +632,7 @@ export class DiamondRound {
             const confetti=b.complete && this.currentId>=5;
             if(this.time>=b.duration+(confetti ? .55 : 0)){
                 b.commit();if(b.stuck)this.failStage();
+                this.updateDiamondAlert(0);
                 this.busy=false; this.time=0;
                 if(b.complete) {
                     this.advance();
@@ -584,6 +667,11 @@ export class DiamondRound {
     }
 
     private renderFrame(alertDelta:number){
+        if(this.litDiamonds.size){
+            const frame=this.gemFrame;
+            frame.getContext('2d')!.clearRect(0,0,frame.width,frame.height);
+            this.gemTips.draw('gem_tips',this.diamondLightAge-5,frame.width/2,frame.height/2,1,0,0,true);
+        }
         this.draw();
         if(this.alertClip)this.drawAlert(alertDelta);
         if(!this.ended && this.encourageClip){
@@ -609,6 +697,7 @@ export class DiamondRound {
     }
 
     private advance(){
+        this.setDiamondAlert(false);
         if(this.stage===this.order.length){
             this.phase='won';
             this.win();
@@ -927,9 +1016,11 @@ export class DiamondRound {
     }
 
     // leaf_b 原宽 162。每种颜色每帧只绘制一次，插槽钻石保持与普通钻石相同的正方形尺寸。
-    private drawGrass(id:number,x:number,y:number,u:number){
+    private drawGrass(id:number,x:number,y:number,u:number,lit=false){
+        // 发光和普通插槽分开缓存，避免同色宝石互相影响。
+        const key=lit?-id:id;
         const base=162;
-        let frame=this.grassFrames.get(id);
+        let frame=this.grassFrames.get(key);
         if(!frame){
             const canvas=document.createElement('canvas');
             canvas.width=canvas.height=208;
@@ -942,11 +1033,17 @@ export class DiamondRound {
                 icon={slot:'gem',image,scale:base*.93/(image.width*this.grassScale),x:0,y:0};
             }
             const rig=new Rig(canvas.getContext('2d')!,this.grassSource,this.images.leaf,'',true,icon);
-            frame={rig,canvas,time:-1};
-            this.grassFrames.set(id,frame);
+            frame={rig,canvas,time:-1,gem:lit?icon?.image:undefined};
+            this.grassFrames.set(key,frame);
         }
         const {canvas,rig}=frame;
         if(frame.time!==this.grassClock){
+            if(frame.gem){
+                const ctx=frame.gem.getContext('2d')!,w=frame.gem.width;
+                ctx.clearRect(0,0,w,w);
+                ctx.drawImage(this.images['Block_'+(id<10?'0':'')+id],0,0,w,w);
+                this.drawDiamondLight(ctx,w/2,w/2,w);
+            }
             canvas.getContext('2d')!.clearRect(0,0,canvas.width,canvas.height);
             rig.draw('idle',this.grassClock,canvas.width/2,canvas.height/2,1,0,0,true);
             frame.time=this.grassClock;
@@ -996,7 +1093,7 @@ export class DiamondRound {
             const [x,y]=b.cell(i);
             this.image('Tile_'+color(id),x,y,u+.5);
             if(b.grass.has(i)){
-                this.drawGrass(b.gems[i],x,y,u);
+                this.drawGrass(b.gems[i],x,y,u,this.litDiamonds.has(i));
                 return;
             }
             const exit=this.grassExits.get(i);
@@ -1019,7 +1116,10 @@ export class DiamondRound {
             if(b.hidden.has(i)){
                 this.mark.draw('idle',0,x,y,u*.95/140);
             } else if(b.gems[i]===id) seat(i,1);
-            else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.93);
+            else if(b.gems[i]){
+                this.image('Block_'+color(b.gems[i]),x,y,u*.93);
+                if(this.litDiamonds.has(i))this.drawDiamondLight(c,x,y,u*.93);
+            }
         });
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
