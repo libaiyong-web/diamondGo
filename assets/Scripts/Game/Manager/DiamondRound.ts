@@ -464,6 +464,15 @@ export class DiamondRound {
         // 彩纸淡出后再冻结胜利页，跨过结束时间的这一帧会清除最后的残影。
         const frozen=this.phase==='won' && this.praiseAge>=this.praiseDuration;
         if (!this.dirty && (frozen || this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))) return;
+        // 提示等待和播放期间只刷新画面，不让关卡计时器累计这段时间。
+        if(this.alertClip){
+            const alertDelta=Math.min(.08,this.elapsed);
+            this.elapsed=0;
+            this.dirty=false;
+            this.feedback=0;
+            this.renderFrame(alertDelta);
+            return;
+        }
         this.time+=Math.min(.08,this.elapsed);
         this.shake=Math.max(0,this.shake-this.elapsed);
         const delta=Math.min(.08,this.elapsed);
@@ -542,8 +551,12 @@ export class DiamondRound {
             }
         }
         this.updatePraise(delta);
+        this.renderFrame(0);
+    }
+
+    private renderFrame(alertDelta:number){
         this.draw();
-        if(this.alertClip)this.drawAlert(delta);
+        if(this.alertClip)this.drawAlert(alertDelta);
         if(!this.ended && PlayableGameConfig.instance.showResultButtons)this.drawResultButtons();
         this.pulse(this.feedback);
         this.texture.uploadData(this.surface);
