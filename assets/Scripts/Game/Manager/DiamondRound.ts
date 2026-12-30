@@ -57,7 +57,7 @@ export class DiamondRound {
         this.sound.begin();
         this.board = id===1 ? null : new ColorStage(this.levels[id-1]);
         this.grassClock=0;
-        this.grassExits=[];
+        this.grassExits.clear();
         this.board?.guide(id);
         this.arrange();
         this.opening=advance?-.5:-1;
@@ -77,7 +77,7 @@ export class DiamondRound {
     private grassClock=0;
     private readonly grassScale=1.2;
     private grassFrames=new Map<number,{rig:Rig,canvas:HTMLCanvasElement,time:number}>();
-    private grassExits:{cells:number[],start:number,rig:Rig}[]=[];
+    private grassExits=new Map<number,{depart:number,gem:number,rig?:Rig,sound:boolean}>();
     private sheets:DiamondIce[]=[];
     private opening=-1;
     private get openingRows(){return this.board?.data.height??this.cfg.rows;}
@@ -286,10 +286,13 @@ export class DiamondRound {
                 return;
             }
             if(this.board.grass.size<grassBefore.size){
-                this.sound.play('grass_break');
-                const cells=this.board.batch.filter(i=>grassBefore.has(i));
-                this.grassExits.push({cells,start:this.grassClock,
-                    rig:new Rig(this.ctx,this.grassSource,this.images.leaf,'',true)});
+                const board=this.board,gem=board.held!.id;
+                let sound=true;
+                board.batch.forEach((cell,j)=>{
+                    if(!grassBefore.has(cell))return;
+                    this.grassExits.set(cell,{depart:this.grassClock+board.depart(j),gem,sound});
+                    sound=false;
+                });
             }
             if(!this.busy)this.hitIndex=0;
             this.step();
@@ -662,12 +665,15 @@ export class DiamondRound {
         if(!frame){
             const canvas=document.createElement('canvas');
             canvas.width=canvas.height=208;
-            const block=this.images['Block_'+(id<10?'0':'')+id] as HTMLImageElement;
-            const image=document.createElement('canvas');
-            image.width=image.height=block.width;
-            image.getContext('2d')!.drawImage(block,0,0,image.width,image.height);
-            const rig=new Rig(canvas.getContext('2d')!,this.grassSource,this.images.leaf,'',true,
-                {slot:'gem',image,scale:base*.93/(image.width*this.grassScale),x:0,y:0});
+            let icon:ConstructorParameters<typeof Rig>[5];
+            if(id){
+                const block=this.images['Block_'+(id<10?'0':'')+id] as HTMLImageElement;
+                const image=document.createElement('canvas');
+                image.width=image.height=block.width;
+                image.getContext('2d')!.drawImage(block,0,0,image.width,image.height);
+                icon={slot:'gem',image,scale:base*.93/(image.width*this.grassScale),x:0,y:0};
+            }
+            const rig=new Rig(canvas.getContext('2d')!,this.grassSource,this.images.leaf,'',true,icon);
             frame={rig,canvas,time:-1};
             this.grassFrames.set(id,frame);
         }
@@ -725,19 +731,28 @@ export class DiamondRound {
                 this.drawGrass(b.gems[i],x,y,u);
                 return;
             }
+            const exit=this.grassExits.get(i);
+            if(exit){
+                const elapsed=this.grassClock-exit.depart;
+                const age=elapsed-g.freePlay.grassExitDelay;
+                if(age<0){
+                    this.drawGrass(elapsed<0?exit.gem:0,x,y,u);
+                }else{
+                    if(!exit.rig){
+                        exit.rig=new Rig(c,this.grassSource,this.images.leaf,'',true);
+                        if(exit.sound)this.sound.play('grass_break');
+                    }
+                    c.save();c.beginPath();c.rect(x-u/2,y-u/2,u,u);c.clip();
+                    exit.rig.draw('out',age,x,y,u*this.grassScale/162);
+                    c.restore();
+                    if(age>=exit.rig.duration)this.grassExits.delete(i);
+                }
+            }
             if(b.hidden.has(i)){
                 this.mark.draw('idle',0,x,y,u*.95/140);
             } else if(b.gems[i]===id) seat(i,1);
             else if(b.gems[i]) this.image('Block_'+color(b.gems[i]),x,y,u*.93);
         });
-        for(let j=this.grassExits.length-1;j>=0;j--){
-            const {rig,start,cells}=this.grassExits[j],age=this.grassClock-start;
-            for(const i of cells){
-                const [x,y]=b.cell(i);
-                rig.draw('out',age,x,y,u*this.grassScale/162);
-            }
-            if(age>=rig.duration)this.grassExits.splice(j,1);
-        }
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
             this.mark.draw('out',t-reveal.at,x,y,u*.95/140);
@@ -791,6 +806,8 @@ export class DiamondRound {
                 this.image('Block_'+key,px,py,size);
             }
             if(inbound) v.incoming.forEach(({cell:idx,at},j)=>{
+                const exit=this.grassExits.get(idx);
+                if(exit && this.grassClock<exit.depart)return;
                 const p=clamp((t-at)/g.collectDuration);
                 if(p>=1) return;
                 const [x0,y0]=b.cell(idx),[px,py]=this.trayCell(x,v.stock+j);
