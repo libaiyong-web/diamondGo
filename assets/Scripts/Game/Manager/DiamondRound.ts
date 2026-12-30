@@ -884,7 +884,7 @@ export class DiamondRound {
             const x=b.left+(r.x+r.width/2)*u,y=b.top+(r.y+r.height/2)*u;
             // 两张原图的圆角范围不同。蒙版内缩 2px，九宫格切线与外框对齐。
             const inset=2,corner=Math.min(22,u*.55,w/2+inset,h/2+inset);
-            c.save();c.globalAlpha=.55;
+            c.save();c.globalAlpha=.70;
             this.sliced('GlassCover_Frost_261218',x,y,w,h,36,corner-inset);
             c.restore();
             this.sliced('img_bolizhao_kuang',x,y,w+2*inset,h+2*inset,52,corner);
