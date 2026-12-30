@@ -17,3 +17,4 @@
 {"d":"2026-12-30","k":"功能开发","t":"进关时根据难度播放 anim_fx_hard 的 lv1 或 lv2，支持重试和切关。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Manager/ColorStage.ts","assets/Scripts/Game/Spine43/Rig.ts","assets/Scripts/Game/UI/DiamondText.ts","Tools/DiamondLean.cjs","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-30","k":"功能调整","t":"困难和极难提示延迟 500 毫秒出现。","f":["assets/Scripts/Game/Manager/DiamondRound.ts"]}
 {"d":"2026-12-30","k":"功能调整","t":"难度提示结束后再开始关卡计时，保留原有开场延迟。","f":["assets/Scripts/Game/Manager/DiamondRound.ts"]}
+{"d":"2026-12-30","k":"功能开发","t":"按炮塔全部出现和任一清空切换危险提示及随机鼓励动画。","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Spine43/Rig.ts","Tools/DiamondLean.cjs","AiHelper/GAME_SPEC.md"]}

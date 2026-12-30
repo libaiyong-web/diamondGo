@@ -75,6 +75,9 @@ export class DiamondRound {
     private enterStage(advance=false,id=this.order[this.stage-1]){
         this.blueAt=-1;this.lifted.clear();this.previousHits=0;
         this.currentId=id;
+        this.isDange=false;
+        this.encourageClip='';
+        this.encourageAge=0;
         this.nextAvailable=id<this.cfg.stageCount && !!(this.levels[id] || resources.getInfoWithPath(stageDir+'stage'+(id+1),JsonAsset));
         this.sound.begin();
         this.board = id===1 ? null : new ColorStage(this.levels[id-1]);
@@ -116,6 +119,20 @@ export class DiamondRound {
     private get openingDelay(){return Math.min(1/this.openingRows,.05);}
     private get openingEnd(){return this.openingRows*this.openingDelay+.3;}
 
+
+    private isDange=false;
+    private encourage:Rig;
+    private encourageClip='';
+    private encourageAge=0;
+    private readonly reliefClips=['back_on_track','great_job','nice_save'];
+
+    private updateDange(allOccupied:boolean){
+        if(this.ended || this.isDange===allOccupied)return;
+        this.isDange=allOccupied;
+        this.encourageAge=0;
+        this.encourageClip=allOccupied?'choose_carefully':
+            this.reliefClips[Math.floor(Math.random()*this.reliefClips.length)];
+    }
 
     private praise: Rig;
     private readonly praiseNames=['good','greate','perfect','excellent','fantastic','unbelievable'];
@@ -230,9 +247,20 @@ export class DiamondRound {
     private async loadStageEffects(ids:number[]){
         const levels=ids.map(id=>this.levels[id-1]);
         const tasks:Promise<void>[]=[];
+        if(!this.encourage)tasks.push(this.loadEncourage());
         if(levels.some(level=>level.item04?.main?.length))tasks.push(this.loadGrass());
         if(levels.some(level=>level.difficulty===2||level.difficulty===3))tasks.push(this.loadAlerts());
         await Promise.all(tasks);
+    }
+
+    private async loadEncourage(){
+        const name='dange/anim_fx_encourage';
+        const [source,image]=await Promise.all([
+            Rig.load(name),
+            new Promise<ImageAsset>((resolve,reject)=>resources.load('Spine43/'+name,ImageAsset,
+                (err,img)=>err?reject(err):resolve(img)))
+        ]);
+        if(!this.disposed)this.encourage=new Rig(this.ctx,source,image.data as unknown as CanvasImageSource,'',true);
     }
 
     private async loadAlerts(){
@@ -478,6 +506,7 @@ export class DiamondRound {
         const delta=Math.min(.08,this.elapsed);
         if(this.switchTime!==null)this.switchTime+=delta;
         this.grassClock+=delta;
+        if(this.encourageClip)this.encourageAge+=delta;
         this.feedback=0;this.sound.tick(delta);
         if(this.opening<this.openingEnd){
             this.opening+=delta;
@@ -557,6 +586,10 @@ export class DiamondRound {
     private renderFrame(alertDelta:number){
         this.draw();
         if(this.alertClip)this.drawAlert(alertDelta);
+        if(!this.ended && this.encourageClip){
+            this.encourage.draw(this.encourageClip,this.encourageAge,360,this.layout.trayY-310,.48);
+            if(this.encourageAge>=this.encourage.duration)this.encourageClip='';
+        }
         if(!this.ended && PlayableGameConfig.instance.showResultButtons)this.drawResultButtons();
         this.pulse(this.feedback);
         this.texture.uploadData(this.surface);
@@ -773,14 +806,17 @@ export class DiamondRound {
             this.image('Tile_'+(id===9?'09':'16'),left+(i+.5)*u,l.top+(j+.5)*u,u+.3);
         }));
         const tx=(k:number)=>l.baseX+(k-.5)*164,ty=l.trayY;
+        let allOccupied=true;
         for(let k=0;k<2;k++){
             const show=firing||won||this.phase==='confirm'||k<this.active;
             const age=show?2:this.busy&&(k===this.active||this.blueAt>=0)?t-(k?Math.max(0,this.blueAt):0)-g.collectDuration:-1;
             const enabled=age>=g.appearDelay && finish<g.exitDelay+.31;
             this.image(enabled && finish < -g.fireDuration+.03 ?colors[k]:'slot_empty',tx(k),ty,g.trayArt.size);
             this.image('plate_'+(enabled?colors[k]:'empty'),tx(k),ty-132,97,106);
+            if(!enabled || (firing && shot>=(this.groups[k].length-1)*g.fireInterval))allOccupied=false;
             this.cannon(k,tx(k),ty-142,age-g.appearDelay,shot,finish);
         }
+        this.updateDange(allOccupied);
         // Draw moving gems last so their flight is never occluded by stationary ones.
         for(let pass=0;pass<2;pass++) for(let k=0;k<2;k++){
             const key='Block_'+colors[k], group=this.groups[k], sx=tx(k);
@@ -1004,6 +1040,7 @@ export class DiamondRound {
             this.glassLabel(x,y-h/2-2,size,cover.left,r.color);
         }
         const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164*this.trayScale;
+        let allOccupied=b.trays.length>0;
         for(let k=0;k<b.trays.length;k++){
             const v=b.trays[k], x=sx(k),key=color(v.id);
             const inbound=v.incoming.length;
@@ -1016,6 +1053,8 @@ export class DiamondRound {
             const end=n?clock-v.times[n-1]-b.flight:-1;
             const exiting=n===amount && n>0 && end>=0;
             const visible=!!v.id && appear>=0;
+            // 预约中的炮塔尚未出现，最后一发射出后也不再占用。
+            if(!visible || fired>=amount)allOccupied=false;
             this.image(visible && fired<amount?key:'slot_empty',x,ty,g.trayArt.size*this.trayScale);
             this.image('plate_'+(visible && (!exiting||end<.35)?key:'empty'),x,ty-132,97,106);
             if(visible){
@@ -1061,6 +1100,7 @@ export class DiamondRound {
             }
         }
         if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
+        this.updateDange(allOccupied);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
             if(index>=0 && (!b.placed || t>PlayableGameConfig.instance.idleHintDelay)){
