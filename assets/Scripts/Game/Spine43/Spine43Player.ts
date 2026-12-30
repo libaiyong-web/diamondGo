@@ -23,6 +23,40 @@ export class Spine43Player extends Component {
     @property({ displayName:'画布边长', tooltip:'以骨骼原点为中心的正方形像素范围，需覆盖动画运动范围', min:1, step:1 })
     canvasSize = 208;
 
+    @property({ displayName:'插槽名称', tooltip:'草地动画的钻石插槽为 gem' })
+    slotName = 'gem';
+
+    @property({ type:SpriteFrame, displayName:'插槽图片', tooltip:'拖入钻石 SpriteFrame，留空时显示原动画' })
+    slotImage: SpriteFrame | null = null;
+
+    @property({ displayName:'图片缩放', tooltip:'相对于原图像素大小的倍数', min:0 })
+    slotScale = 1;
+
+    @property({ displayName:'X 偏移', tooltip:'骨骼局部坐标，向右为正' })
+    slotX = 0;
+
+    @property({ displayName:'Y 偏移', tooltip:'骨骼局部坐标，向上为正' })
+    slotY = 0;
+
+    private _slotAttachment() {
+        const frame = this.slotImage;
+        if (!frame) return undefined;
+        const source = (frame.texture as Texture2D).image?.data;
+        if (!source) throw new Error('插槽图片缺少可读取的纹理');
+        const image = document.createElement('canvas');
+        const {x,y,width,height} = frame.rect;
+        image.width = width;
+        image.height = height;
+        const ctx = image.getContext('2d')!;
+        if (frame.rotated) {
+            ctx.translate(0,height);
+            ctx.rotate(-Math.PI/2);
+        }
+        const w = frame.rotated ? height : width, h = frame.rotated ? width : height;
+        ctx.drawImage(source as unknown as CanvasImageSource,x,y,w,h,0,0,w,h);
+        return {slot:this.slotName,image,scale:this.slotScale,x:this.slotX,y:this.slotY};
+    }
+
     private _rig: Rig | null = null;
     private _canvas: HTMLCanvasElement | null = null;
     private _texture: Texture2D | null = null;
@@ -45,7 +79,7 @@ export class Spine43Player extends Component {
                     const canvas = this._canvas = document.createElement('canvas');
                     canvas.width = canvas.height = Math.round(this.canvasSize);
                     this._rig = new Rig(canvas.getContext('2d')!, {json, atlas:data.atlasText},
-                        image.data as unknown as CanvasImageSource, '', true);
+                        image.data as unknown as CanvasImageSource, '', true, this._slotAttachment());
                     const texture = this._texture = new Texture2D();
                     texture.reset({width:canvas.width, height:canvas.height});
                     const frame = this._frame = new SpriteFrame();

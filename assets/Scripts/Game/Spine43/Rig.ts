@@ -2,6 +2,13 @@ import { sp, resources, TextAsset } from 'cc';
 import spine from './Runtime43.js';
 
 export type RigName = 'cannon' | 'night' | 'mark' | 'hand' | 'evaluate';
+interface SlotImage {
+    slot:string;
+    image:HTMLCanvasElement;
+    scale:number;
+    x:number;
+    y:number;
+}
 
 // JSON and atlas are kept as separate Cocos assets; no conversion of Spine keys.
 export class Rig {
@@ -34,19 +41,36 @@ export class Rig {
         });
     }
 
-    private static parse(source:{json:object,atlas:string},image:CanvasImageSource){
-        const atlas=new spine.TextureAtlas(source.atlas);
+    private static parse(source:{json:object,atlas:string},image:CanvasImageSource,icon?:SlotImage){
+        let {json,atlas:text}=source;
+        if(icon){
+            // 仅修改当前实例的副本，保留原始插槽顺序和共享骨骼数据。
+            const copy=JSON.parse(JSON.stringify(json));
+            const slot=copy.slots.find(v=>v.name===icon.slot);
+            const skin=copy.skins.find(v=>v.name==='default');
+            if(!slot || !skin) throw new Error('未找到插槽或默认皮肤：'+icon.slot);
+            const key='__slot_image', {width,height}=icon.image;
+            slot.attachment=key;
+            skin.attachments[icon.slot]={[key]:{
+                width:width*icon.scale,height:height*icon.scale,x:icon.x,y:icon.y
+            }};
+            json=copy;
+            text=text.trim()+'\n\n'+key+'.png\nsize: '+width+', '+height+
+                '\nfilter: Linear, Linear\n'+key+'\nbounds: 0, 0, '+width+', '+height+'\n';
+        }
+        const atlas=new spine.TextureAtlas(text);
         atlas.pages[0].setTexture(new spine.CanvasTexture(image));
+        if(icon) atlas.pages[1].setTexture(new spine.CanvasTexture(icon.image));
         const reader=new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas));
-        return reader.readSkeletonData(source.json);
+        return reader.readSkeletonData(json);
     }
 
     constructor(private ctx:CanvasRenderingContext2D, source:{json:object,atlas:string},
-                image:CanvasImageSource, skin='', mesh=false) {
-        let data=Rig.dataCache.get(source);
+                image:CanvasImageSource, skin='', mesh=false, icon?:SlotImage) {
+        let data=icon ? null : Rig.dataCache.get(source);
         if(!data) {
-            data=Rig.parse(source,image);
-            Rig.dataCache.set(source,data);
+            data=Rig.parse(source,image,icon);
+            if(!icon) Rig.dataCache.set(source,data);
         }
         this.skeleton=new spine.Skeleton(data);
         if(skin) this.skeleton.setSkinByName(skin);
