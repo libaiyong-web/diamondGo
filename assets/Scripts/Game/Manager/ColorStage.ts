@@ -2,6 +2,7 @@ import { PlayableGameConfig } from '../Config/PlayableGameConfig';
 
 interface Cover {color:number;count:number;x:number;y:number;width:number;height:number}
 export interface StageData {
+    difficulty?:number;
     item02?:{covers:Cover[]};
     item04?:{main:{x:number;y:number}[]};
     item01?:{x:number;y:number}[];

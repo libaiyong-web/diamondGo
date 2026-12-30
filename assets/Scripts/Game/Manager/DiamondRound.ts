@@ -8,7 +8,7 @@ import { BoardFit2D } from '../../Framework/Tools/BoardFit2D';
 import { InputLock } from '../../Framework/Tools/InputLock';
 import { PlayableGameConfig } from '../Config/PlayableGameConfig';
 import { PlayableUI } from '../UI/PlayableUI';
-import { levelTitle } from '../UI/DiamondText';
+import { difficultyTitle, levelTitle } from '../UI/DiamondText';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
 const resultButtons = [
@@ -83,6 +83,9 @@ export class DiamondRound {
         this.board?.guide(id);
         this.arrange();
         this.opening=advance?-.5:-1;
+        const difficulty=this.levels[id-1].difficulty;
+        this.alertClip=difficulty===2?'lv1':difficulty===3?'lv2':null;
+        this.alertAge=0;
         this.sheets=(this.board?.data.item03||[]).map(v=>new DiamondIce(v,this.images.RoundedIceTexture));
         this.praiseIndex=this.praiseQueue=this.hitIndex=0;this.praiseAge=10;
         this.phase = id===1 ? 'gold' : 'play';
@@ -106,6 +109,9 @@ export class DiamondRound {
     private grassExits=new Map<number,{depart:number,gem:number,rig?:Rig,sound:boolean}>();
     private sheets:DiamondIce[]=[];
     private opening=-1;
+    private alerts:Partial<Record<'lv1'|'lv2',Rig>>={};
+    private alertClip:'lv1'|'lv2'|null=null;
+    private alertAge=0;
     private get openingRows(){return this.board?.data.height??this.cfg.rows;}
     private get openingDelay(){return Math.min(1/this.openingRows,.05);}
     private get openingEnd(){return this.openingRows*this.openingDelay+.3;}
@@ -184,7 +190,7 @@ export class DiamondRound {
             if(--pending) return;
             sources.then(async data=>{
                 if(!data) return;
-                if(this.order.some(id=>this.levels[id-1].item04?.main?.length))await this.loadGrass();
+                await this.loadStageEffects(this.order);
                 const [cannon,hand,evaluate,mark,night]=data;
                 if(this.disposed) return;
                 this.daySwitch=new Rig(this.ctx,night,this.images.anim_fx_night,'',true);
@@ -221,6 +227,38 @@ export class DiamondRound {
         });
     }
 
+    private async loadStageEffects(ids:number[]){
+        const levels=ids.map(id=>this.levels[id-1]);
+        const tasks:Promise<void>[]=[];
+        if(levels.some(level=>level.item04?.main?.length))tasks.push(this.loadGrass());
+        if(levels.some(level=>level.difficulty===2||level.difficulty===3))tasks.push(this.loadAlerts());
+        await Promise.all(tasks);
+    }
+
+    private async loadAlerts(){
+        if(this.alerts.lv1 && this.alerts.lv2)return;
+        const name='hardnessAlert/anim_fx_hard';
+        const [source,page]=await Promise.all([
+            Rig.load(name),
+            new Promise<ImageAsset>((resolve,reject)=>resources.load('Spine43/'+name,ImageAsset,
+                (error,image)=>error?reject(error):resolve(image)))
+        ]);
+        if(this.disposed)return;
+        for(const clip of ['lv1','lv2'] as const){
+            const extreme=clip==='lv2';
+            const image=document.createElement('canvas');
+            image.width=960;image.height=140;
+            const c=image.getContext('2d')!;
+            const title=difficultyTitle(extreme);
+            c.font='900 80px "PingFang SC",sans-serif';
+            c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+            c.lineWidth=10;c.strokeStyle=extreme?'#49098d':'#841716';c.fillStyle='white';
+            c.strokeText(title,480,70,920);c.fillText(title,480,70,920);
+            this.alerts[clip]=new Rig(this.ctx,source,page.data as unknown as CanvasImageSource,'',true,
+                {slot:'text',image,scale:1,x:0,y:0});
+        }
+    }
+
     private async loadGrass(){
         if(this.grassSource)return;
         const [source,image]=await Promise.all([
@@ -242,7 +280,7 @@ export class DiamondRound {
                     stageDir+'stage'+id,JsonAsset,(err,data)=>err?reject(err):resolve(data)));
                 this.levels[id-1]=asset.json as StageData;
             }
-            if(this.levels[id-1].item04?.main?.length)await this.loadGrass();
+            await this.loadStageEffects([id]);
             if(this.disposed || !this.loadingNext)return;
             // 跳到选关列表内时同步游标，列表外保留原游标供「过关」继续。
             const index=this.order.indexOf(id);
@@ -329,6 +367,7 @@ export class DiamondRound {
     }
 
     private selectResult(pass:boolean){
+        this.alertClip=null;
         this.busy=false;
         this.opening=this.openingEnd;
         this.praiseAge=10;
@@ -357,6 +396,7 @@ export class DiamondRound {
                 }
             }
         }
+        if(this.alertClip)return;
         if(!this.ended && Math.abs(y-this.topY)<=39 && Math.abs(x-655)<=57){
             if(this.switchTime===null){
                 this.switchTime=0;
@@ -503,6 +543,7 @@ export class DiamondRound {
         }
         this.updatePraise(delta);
         this.draw();
+        if(this.alertClip)this.drawAlert(delta);
         if(!this.ended && PlayableGameConfig.instance.showResultButtons)this.drawResultButtons();
         this.pulse(this.feedback);
         this.texture.uploadData(this.surface);
@@ -611,6 +652,25 @@ export class DiamondRound {
         const centerY=art.top+(row+.5)*(art.bottom-art.top)/trayRows;
         return [x+(art.centers[col]-art.source/2)*scale,
                 this.layout.trayY+(centerY-art.source/2)*scale];
+    }
+
+    private drawAlert(dt:number){
+        const clip=this.alertClip!,rig=this.alerts[clip]!;
+        this.alertAge+=dt;
+        const t=this.alertAge-0.5;
+        if(t<0)return;
+        if(rig.duration>0 && t>=rig.duration){
+            this.alertClip=null;
+            return;
+        }
+        const c=this.ctx,viewSize=view.getVisibleSize();
+        const w=viewSize.width/this.scale,h=viewSize.height/this.scale;
+        const x=-this.ox/this.scale,y=-this.oy/this.scale;
+        c.save();
+        c.globalAlpha=.72*Math.min(1,t/.16,t>0?(rig.duration-t)/.2:0);
+        c.fillStyle='#000';c.fillRect(x,y,w,h);
+        c.restore();
+        rig.draw(clip,t,x+w/2,y+h/2,.64);
     }
 
     private drawResultButtons(){

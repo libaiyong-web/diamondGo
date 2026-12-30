@@ -1,0 +1,14 @@
+anim_fx_hard.png
+size:1004,702
+filter:Linear,Linear
+panel
+bounds:2,254,1000,250
+panel2
+bounds:2,2,1000,250
+pattern
+bounds:270,506,194,234
+rotate:90
+skull1
+bounds:144,582,124,118
+skull2
+bounds:2,597,140,103

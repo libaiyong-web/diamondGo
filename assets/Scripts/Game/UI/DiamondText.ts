@@ -19,6 +19,17 @@ export function levelTitle(id:number):string {
     return (titles[language] || 'Level #').replace('#',String(id));
 }
 
+export function difficultyTitle(extreme:boolean){
+    const names:Record<string,string[]>={
+        ZH_CN:['困难','极难'],ZH_TW:['困難','極難'],EN:['Hard','Extreme'],
+        JA:['難しい','超難関'],KO:['어려움','매우 어려움'],VI:['Khó','Cực khó'],
+        AR:['صعب','صعب جدًا'],DE:['Schwer','Extrem schwer'],FR:['Difficile','Très difficile'],
+        ES:['Difícil','Extremo'],IT:['Difficile','Estremo'],PL:['Trudny','Bardzo trudny'],
+        NL:['Moeilijk','Extreem moeilijk'],TR:['Zor','Çok zor'],PT:['Difícil','Extremo'],RU:['Сложно','Очень сложно']
+    };
+    return (names[language]||names.EN)[extreme?1:0];
+}
+
 @ccclass('DiamondText')
 export class DiamondText {
     @property({ type: CCString, displayName: "越南语"})

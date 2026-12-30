@@ -1,7 +1,7 @@
 import { sp, resources, TextAsset } from 'cc';
 import spine from './Runtime43.js';
 
-export type RigName = 'cannon' | 'night' | 'mark' | 'hand' | 'evaluate' | 'grass/anim_fx_leaf';
+export type RigName = 'cannon' | 'night' | 'mark' | 'hand' | 'evaluate' | 'grass/anim_fx_leaf' | 'hardnessAlert/anim_fx_hard';
 interface SlotImage {
     slot:string;
     image:HTMLCanvasElement;
@@ -34,11 +34,12 @@ export class Rig {
             resources.load('Spine43/'+name, sp.SkeletonData, (err,data)=>{
                 if(err) { reject(err); return; }
                 const json=data.skeletonJson;
-                if(name==='grass/anim_fx_leaf' && data['atlasText']){
+                if((name==='grass/anim_fx_leaf'||name==='hardnessAlert/anim_fx_hard') && data['atlasText']){
                     resolve({json,atlas:data['atlasText']});
                     return;
                 }
-                resources.load('Spine43/'+name, TextAsset, (error,text)=>{
+                const suffix=name==='hardnessAlert/anim_fx_hard'?'.atlas':'';
+                resources.load('Spine43/'+name+suffix, TextAsset, (error,text)=>{
                     if(error) reject(error);
                     else resolve({json,atlas:text.text});
                 });
