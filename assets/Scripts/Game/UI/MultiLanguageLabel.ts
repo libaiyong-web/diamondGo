@@ -35,7 +35,7 @@ export class MultiLanguageLabel extends Component {
     ZH_CN_str: string = "";
 
     start() {
-        this.switchLanguage(new URLSearchParams(location.search).get('lang') || navigator.language);
+        this.switchLanguage(new window.URLSearchParams(location.search).get('lang') || navigator.language);
     }
     switchLanguage(tag: string) {
         const label = this.getComponent(Label);

@@ -61,7 +61,7 @@ export class DiamondRound {
 
     private readOrder(): number[] {
         const fixed = (window as any).__playableLoadingManaged ? (window as any).CustomGameData?.levelId : undefined;
-        const query = new URLSearchParams(location.search);
+        const query = new window.URLSearchParams(location.search);
         const raw = fixed ?? query.get('stage') ?? query.get('levels');
         if (raw == null) return Array.from({length:this.cfg.stageCount}, (_,i)=>i+1);
         const ids = String(raw).split(',').map(Number);

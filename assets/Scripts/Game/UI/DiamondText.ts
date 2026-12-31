@@ -8,7 +8,7 @@ export function locale(tag: string) {
     return parts.some(v => ['HANT', 'TW', 'HK', 'MO'].indexOf(v) !== -1) ? 'ZH_TW' : 'ZH_CN';
 }
 
-const language = locale(new URLSearchParams(location.search).get('lang') || navigator.language || 'en');
+const language = locale(new window.URLSearchParams(location.search).get('lang') || navigator.language || 'en');
 
 export function levelTitle(id:number):string {
     const titles:Record<string,string> = {
