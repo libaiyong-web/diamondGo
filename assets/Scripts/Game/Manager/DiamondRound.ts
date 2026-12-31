@@ -66,7 +66,7 @@ export class DiamondRound {
         const query = new window.URLSearchParams(location.search);
         const raw = fixed ?? query.get('stage') ?? query.get('levels');
         if (raw == null) {
-            var useAll = 90;
+            var useAll = 5;
             return useAll==0 ? Array.from({ length: this.cfg.stageCount }, (_, i) => i + 1) : [useAll];
         }
         const ids = String(raw).split(',').map(Number);
@@ -596,6 +596,17 @@ export class DiamondRound {
         // 彩纸淡出后再冻结胜利页，跨过结束时间的这一帧会清除最后的残影。
         const frozen=this.phase==='won' && this.praiseAge>=this.praiseDuration;
         if (!this.dirty && (frozen || this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))) return;
+        // 结算期间只推进彩带时间，避免未完成的收集和发射继续运行。
+        if(this.phase==='won'){
+            const delta=Math.min(.08,this.elapsed);
+            this.elapsed=0;
+            this.dirty=false;
+            this.feedback=0;
+            this.sound.tick(delta);
+            this.praiseAge+=delta;
+            this.renderFrame(0);
+            return;
+        }
         // 提示等待和播放期间只刷新画面，不让关卡计时器累计这段时间。
         if(this.alertClip){
             const alertDelta=Math.min(.08,this.elapsed);
@@ -675,7 +686,7 @@ export class DiamondRound {
                 if(b.complete) {
                     this.advance();
                     // enterStage stops old sources; start the burst after that reset.
-                    if(confetti)this.sound.confetti();
+                    if(confetti && !this.ended)this.sound.confetti();
                 }
             }
         } else if(this.busy) {
@@ -710,6 +721,7 @@ export class DiamondRound {
             this.gemTips.draw('gem_tips',this.diamondLightAge-5,frame.width/2,frame.height/2,1,0,0,true);
         }
         this.draw();
+        if(this.phase==='won' && this.praiseAge<this.praiseDuration)this.drawConfetti(this.praiseAge);
         if(this.alertClip)this.drawAlert(alertDelta);
         if(!this.ended && this.encourageClip){
             this.encourage.draw(this.encourageClip,this.encourageAge,360,this.layout.trayY-310,.48);
@@ -748,7 +760,10 @@ export class DiamondRound {
         this.setDiamondAlert(false);
         if(this.stage===this.order.length){
             this.phase='won';
+            this.praiseQueue=0;
+            this.praiseAge=0;
             this.win();
+            this.sound.confetti();
             return;
         }
         this.stage++;
@@ -1017,7 +1032,7 @@ export class DiamondRound {
         this.updateDange(allOccupied,collectingGems,firing && finish<0);
         if(!this.busy && this.hintReady && (this.phase==='gold'||this.phase==='blue')) this.hint();
         this.hud();
-        if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
+        if(!this.ended && this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
     }
 
     // Show the solution, then reveal the authored arrangement without mutating it.
@@ -1264,7 +1279,7 @@ export class DiamondRound {
                 this.image('Block_'+key,0,0,u*.91);c.restore();
             }
         }
-        if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
+        if(!this.ended && this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
         this.updateDange(allOccupied,collectingGems,cannonFiring);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
@@ -1278,7 +1293,7 @@ export class DiamondRound {
         }
     }
 
-    private celebrate(t:number){
+    private drawConfetti(t:number){
         const c=this.ctx;
         c.save();c.globalAlpha=clamp((this.praiseDuration-t)*3);
         for(let i=0;i<68;i++){
@@ -1291,6 +1306,10 @@ export class DiamondRound {
             c.fillRect(-7,-3,14,7*Math.cos(a*14+i));c.restore();
         }
         c.restore();
+    }
+
+    private celebrate(t:number){
+        this.drawConfetti(t);
         const name=this.praiseNames[this.praiseTier];
         if(name && t<1.167) this.praise.draw(name,t,360,this.board?this.board.top+15:this.layout.top+48,.51);
     }
