@@ -11,6 +11,7 @@ import { PlayableUI } from '../UI/PlayableUI';
 import { difficultyTitle, levelTitle } from '../UI/DiamondText';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
+const stagePassPercent = 50;
 const compactTopUI = true;
 const playAreaLift = 50;
 const resultButtons = [
@@ -494,8 +495,8 @@ export class DiamondRound {
         this.sound.begin();
         if(pass){
             this.report(100);
-            this.sound.win();
             this.advance();
+            this.sound.win();
         }else this.failStage();
     }
 
@@ -656,7 +657,7 @@ export class DiamondRound {
             if(hits>this.previousHits&&!broke)this.feedback=Math.max(this.feedback,20);
             this.previousHits=hits;
             this.sound.update(arrived,hits);
-            this.report(Math.floor(100*settled/b.count));
+            if(this.updateStageProgress(settled,b.count)) return;
             while(this.hitIndex<b.finishes.length && this.time>=b.finishes[this.hitIndex].at){
                 if(!broke)this.feedback=40;
                 this.hitIndex++;this.praiseQueue++;
@@ -682,8 +683,7 @@ export class DiamondRound {
                 if(landed>this.previousHits)this.feedback=landed===n?40:20;
                 this.previousHits=landed;
                 this.sound.update(0,landed*2);
-                const percent=Math.floor(100*landed/n);
-                this.report(percent);
+                if(this.updateStageProgress(landed,n)) return;
                 if(landed===n && this.hitIndex===0){this.hitIndex=2;this.praiseQueue+=2;}
             }
             const duration=firing ? cfg.windup+(n-1)*cfg.fireInterval+cfg.fireDuration+cfg.settleTime
@@ -721,6 +721,17 @@ export class DiamondRound {
     }
 
     retryStage(){ this.enterStage(false,this.currentId); }
+
+    private updateStageProgress(landed:number,total:number):boolean{
+        if(total<=0)return false;
+        const percent=Math.floor(100*landed/total);
+        this.report(percent);
+        if(percent<stagePassPercent)return false;
+        // 复用“过关”操作，当帧结束旧关卡，避免继续处理落位或失败判定。
+        this.selectResult(true);
+        this.renderFrame(0);
+        return true;
+    }
 
     private report(percent:number){
         if(percent===this.progress) return;
