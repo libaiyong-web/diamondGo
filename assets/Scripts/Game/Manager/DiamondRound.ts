@@ -11,7 +11,7 @@ import { PlayableUI } from '../UI/PlayableUI';
 import { difficultyTitle, levelTitle } from '../UI/DiamondText';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
-const stagePassPercent = 50;
+const passPercentByDifficulty:Record<number,number> = {1:50, 2:30, 3:20};
 const compactTopUI = true;
 const playAreaLift = 50;
 const resultButtons = [
@@ -742,7 +742,9 @@ export class DiamondRound {
         if(total<=0)return false;
         const percent=Math.floor(100*landed/total);
         this.report(percent);
-        if(percent<stagePassPercent)return false;
+        const difficulty=this.levels[this.currentId-1].difficulty ?? 1;
+        const threshold=passPercentByDifficulty[difficulty] ?? passPercentByDifficulty[1];
+        if(percent<threshold)return false;
         // 复用“过关”操作，当帧结束旧关卡，避免继续处理落位或失败判定。
         this.selectResult(true);
         this.renderFrame(0);
