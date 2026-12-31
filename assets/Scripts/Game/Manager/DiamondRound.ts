@@ -11,6 +11,8 @@ import { PlayableUI } from '../UI/PlayableUI';
 import { difficultyTitle, levelTitle } from '../UI/DiamondText';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
+const compactTopUI = true;
+const playAreaLift = 50;
 const resultButtons = [
     {dx:-108,text:'过关',fill:'#219758',edge:'#105c39',action:'pass'},
     {dx:0,text:'失败',fill:'#d94959',edge:'#902137',action:'fail'},
@@ -38,11 +40,11 @@ export class DiamondRound {
     private boardCenter = this.cfg.freePlay.center;
     private arrange(){
         const extra=this.layout.height-1352;
-        this.layout.top=380+extra*.35;
-        this.boardCenter=586+extra*.37;
-        this.topY=114+extra*.16;
+        this.layout.top=380+extra*.35-playAreaLift;
+        this.boardCenter=586+extra*.37-playAreaLift;
+        this.topY=94+extra*.16;
         // 短屏为棋盘底边和发射器留出间距，空间足够时保留托盘原位。
-        this.layout.trayY=Math.max(1202+extra*.76,this.layout.top+this.cfg.rows*this.layout.cell+275);
+        this.layout.trayY=Math.max(1202+extra*.76-playAreaLift,this.layout.top+this.cfg.rows*this.layout.cell+275);
         if(this.board) this.board.top=this.boardCenter-this.board.unit*this.board.data.height/2;
         this.replayY=this.layout.trayY-232;
     }
@@ -229,7 +231,7 @@ export class DiamondRound {
     private frameReady = false;
     private disposed = false;
     private time = 0;
-    private timeStep = 1;
+    private timeStep = 1.5;
     private returnBonus = 0;
     private elapsed = 0;
     private progress = 0;
@@ -412,7 +414,8 @@ export class DiamondRound {
         this.arrange();
         this.scale = Math.min(w/l.width,h/l.height);
         // Keep the dock above the CTA, using existing whitespace first.
-        const dockBottom = l.trayY + 95;
+        // 保留上移前的适配基准，避免自动放大抵消位移。
+        const dockBottom = l.trayY + playAreaLift + 95;
         const available = h * (1 - PlayableUI.reservedFraction());
         this.scale = Math.min(this.scale, available / dockBottom);
         this.ox = (w-l.width*this.scale)/2;
@@ -497,7 +500,7 @@ export class DiamondRound {
         if (!this.ready || this.loadingNext) return;
         const x=(pos.x-this.ox)/this.scale, y=(view.getVisibleSize().height-pos.y-this.oy)/this.scale;
         const l=this.layout, cfg=this.cfg;
-        if(!this.ended && PlayableGameConfig.instance.showResultButtons){
+        if(!compactTopUI && !this.ended && PlayableGameConfig.instance.showResultButtons){
             const {dy,width,height}=resultButton;
             if(Math.abs(y-this.topY-dy)<=height/2){
                 for(const button of resultButtons){
@@ -510,13 +513,13 @@ export class DiamondRound {
             }
         }
         if(this.alertClip)return;
-        if(!this.ended && Math.abs(x-speedButton.x)<=speedButton.width/2 && Math.abs(y-this.topY)<=speedButton.height/2){
+        if(!compactTopUI && !this.ended && Math.abs(x-speedButton.x)<=speedButton.width/2 && Math.abs(y-this.topY)<=speedButton.height/2){
             this.timeStep=this.timeStep===1?1.5:1;
             this.dirty=true;
             this.sound.play('ui_click_01');
             return;
         }
-        if(!this.ended && Math.abs(y-this.topY)<=39 && Math.abs(x-655)<=57){
+        if(!compactTopUI && !this.ended && Math.abs(y-this.topY)<=39 && Math.abs(x-655)<=57){
             if(this.switchTime===null){
                 this.switchTime=0;
                 this.dirty=true;
@@ -705,7 +708,7 @@ export class DiamondRound {
             this.encourage.draw(this.encourageClip,this.encourageAge,360,this.layout.trayY-310,.48);
             if(this.encourageAge>=this.encourage.duration)this.encourageClip='';
         }
-        if(!this.ended && PlayableGameConfig.instance.showResultButtons)this.drawResultButtons();
+        if(!compactTopUI && !this.ended && PlayableGameConfig.instance.showResultButtons)this.drawResultButtons();
         this.pulse(this.feedback);
         this.texture.uploadData(this.surface);
         if (!this.frameReady) {
@@ -852,25 +855,31 @@ export class DiamondRound {
     private drawTopUI(){
         const c=this.ctx,y=this.topY,x=this.layout.hudX;
         c.save();
-        this.image(this.timeStep===1?'com_btn_speedx1':'com_btn_speedx2',speedButton.x,y,speedButton.width,speedButton.height);
-        this.box(x-102,y-45,204,90,15,'#757eac','#57628d',2);
-        this.label(levelTitle(this.currentId),x,y-13,29,'white','#301e1a',184);
-        const percent=this.progress,barY=y+22;
-        this.sliced('com_img_level_progress_2',x+8,barY,142,24,12,10);
+        if(compactTopUI){
+            this.box(x-102,y-27,204,54,15,'#757eac','#57628d',2);
+        }else{
+            this.image(this.timeStep===1?'com_btn_speedx1':'com_btn_speedx2',speedButton.x,y,speedButton.width,speedButton.height);
+            this.box(x-102,y-45,204,90,15,'#757eac','#57628d',2);
+            this.label(levelTitle(this.currentId),x,y-13,29,'white','#301e1a',184);
+            const time=this.switchTime;
+            const clip=time!==null?(this.isNight?'night2day':'day2night'):(this.isNight?'night_idle':'day_idle');
+            this.daySwitch.draw(clip,time??0,655,y,108/162);
+            if(time!==null && time>=this.daySwitch.duration){
+                this.isNight=!this.isNight;
+                this.switchTime=null;
+            }
+        }
+        const percent=this.progress,barY=compactTopUI?y:y+22;
+        // 左侧钻石与进度条整体居中，百分比对齐条形中心。
+        const barX=x+8;
+        this.sliced('com_img_level_progress_2',barX,barY,142,24,12,10);
         if(percent>0){
-            c.save();c.beginPath();c.rect(x-61,barY-11,138*percent/100,22);c.clip();
-            this.sliced('com_img_level_progress_1',x+8,barY,138,20,10,9);
+            c.save();c.beginPath();c.rect(barX-69,barY-11,138*percent/100,22);c.clip();
+            this.sliced('com_img_level_progress_1',barX,barY,138,20,10,9);
             c.restore();
         }
-        this.image('Block_29',x-63,barY,32);
-        this.label(percent+'%',x+10,barY,19,'white','#191725');
-        const time=this.switchTime;
-        const clip=time!==null?(this.isNight?'night2day':'day2night'):(this.isNight?'night_idle':'day_idle');
-        this.daySwitch.draw(clip,time??0,655,y,108/162);
-        if(time!==null && time>=this.daySwitch.duration){
-            this.isNight=!this.isNight;
-            this.switchTime=null;
-        }
+        this.image('Block_29',barX-71,barY,32);
+        this.label(percent+'%',barX,barY,19,'white','#191725');
         c.restore();
     }
 
