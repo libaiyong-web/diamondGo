@@ -36,7 +36,7 @@ export class PlayableGameConfig extends Component {
     public idleHintDelay: number = 3;
 
     public readonly diamond = {
-        stageCount:100, extraColors:['01', '02', '03', '04', '05', '06', '07', '08', '10', '11', '13', '14', '15', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34'],
+        stageCount:100, extraColors:['01', '02', '03', '04', '05', '06', '07', '08', '09','10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34'],
         freePlay:{replayY:916,width:664,height:770,center:464,gap:.06,interval:.15,prime:.8333333,settle:.1,prepare:.05,hold:.05,maxDelay:.95,finishRate:1.6,iceClear:.98,breakDelay:.23,grassExitDelay:0.5},
         columns: 5, rows: 8, trayColumns: 4, trayRows: 5, trayGem: 22,
         // Tray artwork: 139 px square. The recessed area is above the bottom shadow.
