@@ -10,7 +10,7 @@
 
 - 当剩余颜色数不超过空炮塔数，且每色剩余 1 至 9 颗时，diamondAlert 连续保持 5 秒后，仅棋盘上的未完成钻石循环播放 gem_tips。钻石落位才扣减对应颜色数量。选中整批钻石时立即移除该批扫光。条件失效、结算或重开时取消计时并清除全部扫光。
 
-- 每次进关将 isDange 重置为 false。所有炮塔出现且均有弹药，并且没有宝石正从棋盘飞向托盘时，才可从 false 变为 true（炮塔发射的宝石不计，已为 true 时再次收集不触发解除），播放 anim_fx_encourage 的 choose_carefully。任一炮塔射出最后一颗钻石后设为 false，等概率播放 back_on_track、great_job、nice_save 之一。游戏中双向切换时立即替换旧动作并播放一次 ingame_cheer，进关初始化和状态不变时不播放。
+- 每次进关将 isDange 重置为 false。所有炮塔出现且均有弹药，且没有宝石从棋盘飞向托盘、没有任何炮塔正在发射时，才可从 false 变为 true。发射从起手瞄准持续到最后一发落位，包含连发间隔。收集和发射本身不解除已有危险状态。进入危险状态时播放 anim_fx_encourage 的 choose_carefully。任一炮塔射出最后一颗钻石后设为 false，等概率播放 back_on_track、great_job、nice_save 之一。游戏中双向切换时立即替换旧动作并播放一次 ingame_cheer，进关初始化和状态不变时不播放。
 
 - 每次进关（含重试和切关）延迟 500 毫秒后按关卡 difficulty 播放一次 anim_fx_hard。2 播放 lv1「困难」，3 播放 lv2「极难」，其他值跳过。等待和播放期间冻结关卡计时并禁用棋盘点击。提示结束后才开始计算原有的开场延迟。
 

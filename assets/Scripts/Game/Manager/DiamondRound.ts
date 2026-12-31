@@ -68,7 +68,7 @@ export class DiamondRound {
         const query = new window.URLSearchParams(location.search);
         const raw = fixed ?? query.get('stage') ?? query.get('levels');
         if (raw == null) {
-            var useAll = 0;
+            var useAll = 5;
             return useAll==0 ? Array.from({ length: this.cfg.stageCount }, (_, i) => i + 1) : [useAll];
         }
         const ids = String(raw).split(',').map(Number);
@@ -203,10 +203,10 @@ export class DiamondRound {
     private encourageAge=0;
     private readonly reliefClips=['back_on_track','great_job','nice_save'];
 
-    private updateDange(allOccupied:boolean,collectingGems:boolean){
+    private updateDange(allOccupied:boolean,collectingGems:boolean,cannonFiring:boolean){
         if(this.ended || this.isDange===allOccupied)return;
-        // 收集飞行只阻止进入危险状态，炮塔打空时仍立即解除。
-        if(allOccupied && collectingGems)return;
+        // 收集和发射只阻止进入危险状态，炮塔打空时仍立即解除。
+        if(allOccupied && (collectingGems || cannonFiring))return;
         this.isDange=allOccupied;
         this.sound.play('ingame_cheer');
         this.encourageAge=0;
@@ -1018,7 +1018,7 @@ export class DiamondRound {
                 }
             }
         }
-        this.updateDange(allOccupied,collectingGems);
+        this.updateDange(allOccupied,collectingGems,firing && finish<0);
         if(!this.busy && this.hintReady && (this.phase==='gold'||this.phase==='blue')) this.hint();
         this.hud();
         if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
@@ -1202,6 +1202,7 @@ export class DiamondRound {
         }
         const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164*this.trayScale;
         let allOccupied=b.trays.length>0;
+        let cannonFiring=false;
         let collectingGems=false;
         for(let k=0;k<b.trays.length;k++){
             const v=b.trays[k], x=sx(k),key=color(v.id);
@@ -1213,6 +1214,9 @@ export class DiamondRound {
             const clock=b.clock(t),shot=clock-v.start,n=v.targets.length;
             let fired=0;while(fired<n&&clock>=v.times[fired])fired++;
             const end=n?b.clock(t+this.returnBonus)-v.times[n-1]-b.flight:-1;
+            // 从起手瞄准到最后一发落位，连发间隔也属于同一轮发射。
+            const aiming=n>0 && clock>=v.start-b.timing.prime;
+            if(aiming && end<0)cannonFiring=true;
             const exiting=n===amount && n>0 && end>=0;
             const visible=!!v.id && appear>=0;
             // 预约中的炮塔尚未出现，最后一发射出后也不再占用。
@@ -1223,7 +1227,7 @@ export class DiamondRound {
                 const rig=this.skins[v.id];
                 const pose=(name:string,clock:number,angle=0,loop=false)=>
                     rig.draw(name,clock,x,ty-142,g.cannonScale,angle,g.cannonPivot,loop);
-                if(n && clock>=v.start-b.timing.prime && end<.16){
+                if(aiming && end<.16){
                     const j=Math.min(n-1,fired);
                     const [dx,dy]=b.cell(v.targets[j]);
                     const angle=Math.atan2(dx-x,ty-142-dy)*clamp(1+shot/b.timing.prime)*(1-clamp(end/.16));
@@ -1265,7 +1269,7 @@ export class DiamondRound {
             }
         }
         if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
-        this.updateDange(allOccupied,collectingGems);
+        this.updateDange(allOccupied,collectingGems,cannonFiring);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
             if(index>=0 && this.hintReady){
