@@ -96,7 +96,4 @@ export class DiamondSound {
         if(this.won)return;
         this.won=true;this.play('level_pass_fresh',.36);
     }
-    confetti(){
-        this.play('ingame_level_complete',.32);
-    }
 }

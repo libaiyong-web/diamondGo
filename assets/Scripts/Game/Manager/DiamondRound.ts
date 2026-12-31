@@ -11,7 +11,10 @@ import { PlayableUI } from '../UI/PlayableUI';
 import { difficultyTitle, levelTitle } from '../UI/DiamondText';
 
 type Phase = 'gold' | 'blue' | 'confirm' | 'fire' | 'play' | 'won' | 'lost';
-const passPercentByDifficulty:Record<number,number> = {1:50, 2:30, 3:20};
+const passPercentByDifficulty:Record<number,number> = {1:60, 2:50, 3:20};
+const shackDelay=0.2;
+const shackInterval=2.5;
+const shackScales=[1,1.2,.9,1.1,1];
 const compactTopUI = true;
 const playAreaLift = 50;
 const resultButtons = [
@@ -66,7 +69,7 @@ export class DiamondRound {
         const query = new window.URLSearchParams(location.search);
         const raw = fixed ?? query.get('stage') ?? query.get('levels');
         if (raw == null) {
-            var useAll = 5;
+            var useAll = 0;
             return useAll==0 ? Array.from({ length: this.cfg.stageCount }, (_, i) => i + 1) : [useAll];
         }
         const ids = String(raw).split(',').map(Number);
@@ -86,6 +89,9 @@ export class DiamondRound {
         this.blueAt=-1;this.lifted.clear();this.previousHits=0;
         this.currentId=id;
         this.stageSteps=0;
+        this.endAge=0;
+        this.shackStart=-Infinity;
+        this.endButtonScale=1;
         this.setDiamondAlert(false);
         this.isDange=false;
         this.encourageClip='';
@@ -217,7 +223,7 @@ export class DiamondRound {
     private praiseTier=0;
     private praiseIndex=0;
     private praiseAge=10;
-    private readonly praiseDuration=1.35;
+    private readonly praiseDuration=1.167;
     private praiseQueue=0;
     private hitIndex=0;
     private updatePraise(dt:number){
@@ -481,6 +487,31 @@ export class DiamondRound {
         } catch { this.vibrationBlocked=true; }
     }
 
+    private endAge=0;
+    private shackStart=-Infinity;
+    private endButtonScale=1;
+
+    private shack(start:number){
+        this.shackStart=start;
+    }
+
+    private updateEndButton(dt:number){
+        this.endAge+=dt;
+        if(this.endAge<shackDelay)return;
+        // 以首次触发时间为基准，掉帧时不补播过期动画。
+        const start=shackDelay+Math.floor((this.endAge-shackDelay)/shackInterval)*shackInterval;
+        if(start!==this.shackStart)this.shack(start);
+        const t=(this.endAge-this.shackStart)/.1;
+        const i=Math.floor(t);
+        const scale=i>=0 && i<shackScales.length-1
+            ? shackScales[i]+(shackScales[i+1]-shackScales[i])*(t-i)
+            : 1;
+        if(scale!==this.endButtonScale){
+            this.endButtonScale=scale;
+            this.dirty=true;
+        }
+    }
+
     private get ended(){return this.phase==='won'||this.phase==='lost';}
 
     private failStage(){
@@ -538,7 +569,7 @@ export class DiamondRound {
         if (this.opening<this.openingEnd || InputLock.isLocked || (this.busy && (this.board ? this.board.complete : this.phase!=='gold'||this.blueAt>=0))) return;
         if (this.ended) {
             const ui=PlayableUI.instance;
-            if (ui?.hasDownload && Math.abs(x-l.hudX)<=192 && Math.abs(y-this.endLayout(true).action)<=56)
+            if (ui?.hasDownload && Math.abs(x-l.hudX)<=192*this.endButtonScale && Math.abs(y-this.endLayout(true).action)<=56*this.endButtonScale)
                 ui.downloadEnd();
             return;
         }
@@ -593,20 +624,18 @@ export class DiamondRound {
         if (!this.ready || this.loadingNext) return;
         // Publish a complete first frame before waiting for the outer loader to fade.
         this.elapsed+=dt;
-        // 彩纸淡出后再冻结胜利页，跨过结束时间的这一帧会清除最后的残影。
-        const frozen=this.phase==='won' && this.praiseAge>=this.praiseDuration;
-        if (!this.dirty && (frozen || this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))) return;
-        // 结算期间只推进彩带时间，避免未完成的收集和发射继续运行。
-        if(this.phase==='won'){
-            const delta=Math.min(.08,this.elapsed);
+        if(this.ended){
+            this.sound.tick(dt);
+            this.updateEndButton(dt);
             this.elapsed=0;
-            this.dirty=false;
-            this.feedback=0;
-            this.sound.tick(delta);
-            this.praiseAge+=delta;
-            this.renderFrame(0);
+            if(this.dirty){
+                this.dirty=false;
+                this.feedback=0;
+                this.renderFrame(0);
+            }
             return;
         }
+        if(!this.dirty && this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))return;
         // 提示等待和播放期间只刷新画面，不让关卡计时器累计这段时间。
         if(this.alertClip){
             const alertDelta=Math.min(.08,this.elapsed);
@@ -677,17 +706,11 @@ export class DiamondRound {
                 if(!broke)this.feedback=40;
                 this.hitIndex++;this.praiseQueue++;
             }
-            // VictoryView: .65s entrance delay minus .10s confetti lead.
-            const confetti=b.complete && this.currentId>=5;
-            if(this.time>=b.duration+(confetti ? .55 : 0)){
+            if(this.time>=b.duration){
                 b.commit();if(b.stuck)this.failStage();
                 this.updateDiamondAlert(0);
                 this.busy=false; this.time=0;
-                if(b.complete) {
-                    this.advance();
-                    // enterStage stops old sources; start the burst after that reset.
-                    if(confetti && !this.ended)this.sound.confetti();
-                }
+                if(b.complete)this.advance();
             }
         } else if(this.busy) {
             const n=this.groups[0].length;
@@ -721,7 +744,6 @@ export class DiamondRound {
             this.gemTips.draw('gem_tips',this.diamondLightAge-5,frame.width/2,frame.height/2,1,0,0,true);
         }
         this.draw();
-        if(this.phase==='won' && this.praiseAge<this.praiseDuration)this.drawConfetti(this.praiseAge);
         if(this.alertClip)this.drawAlert(alertDelta);
         if(!this.ended && this.encourageClip){
             this.encourage.draw(this.encourageClip,this.encourageAge,360,this.layout.trayY-310,.48);
@@ -763,9 +785,7 @@ export class DiamondRound {
         if(this.stage===this.order.length){
             this.phase='won';
             this.praiseQueue=0;
-            this.praiseAge=0;
             this.win();
-            this.sound.confetti();
             return;
         }
         this.stage++;
@@ -1034,7 +1054,7 @@ export class DiamondRound {
         this.updateDange(allOccupied,collectingGems,firing && finish<0);
         if(!this.busy && this.hintReady && (this.phase==='gold'||this.phase==='blue')) this.hint();
         this.hud();
-        if(!this.ended && this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
+        if(!this.ended && this.praiseAge<this.praiseDuration) this.drawPraise(this.praiseAge);
     }
 
     // Show the solution, then reveal the authored arrangement without mutating it.
@@ -1281,7 +1301,7 @@ export class DiamondRound {
                 this.image('Block_'+key,0,0,u*.91);c.restore();
             }
         }
-        if(!this.ended && this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
+        if(!this.ended && this.praiseAge<this.praiseDuration) this.drawPraise(this.praiseAge);
         this.updateDange(allOccupied,collectingGems,cannonFiring);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
@@ -1295,25 +1315,9 @@ export class DiamondRound {
         }
     }
 
-    private drawConfetti(t:number){
-        const c=this.ctx;
-        c.save();c.globalAlpha=clamp((this.praiseDuration-t)*3);
-        for(let i=0;i<68;i++){
-            const side=i%2?1:-1, a=t-(i%8)*.026;
-            if(a<=0) continue;
-            const x=360+side*(200-(180+180*Math.sin(i*27))*a);
-            const y=650-(570+330*Math.cos(i*9))*a+630*a*a;
-            c.save();c.translate(x,y);c.rotate(i+7*a);
-            c.fillStyle=['#f76079','#71fa68','#ffd03a','#4ecaff','#e678fa'][i%5];
-            c.fillRect(-7,-3,14,7*Math.cos(a*14+i));c.restore();
-        }
-        c.restore();
-    }
-
-    private celebrate(t:number){
-        this.drawConfetti(t);
+    private drawPraise(t:number){
         const name=this.praiseNames[this.praiseTier];
-        if(name && t<1.167) this.praise.draw(name,t,360,this.board?this.board.top+15:this.layout.top+48,.51);
+        if(name) this.praise.draw(name,t,360,this.board?this.board.top+15:this.layout.top+48,.51);
     }
 
     private hint(){
@@ -1399,8 +1403,10 @@ export class DiamondRound {
             this.label('Diamond Go',x,pos.title,59,'#ffe873','#54247e');
             this.label(status,x,pos.caption,32,'white','#283869',580);
             if(download){
-                this.sliced('diamond_end_green',x,pos.action,384,112,68,34);
-                this.label(ui.installText.read(),x,pos.action-2,38,'white','#267017',336);
+                c.translate(x,pos.action);
+                c.scale(this.endButtonScale,this.endButtonScale);
+                this.sliced('diamond_end_green',0,0,384,112,68,34);
+                this.label(ui.installText.read(),0,-2,38,'white','#267017',336);
             }
             c.restore();
             return;

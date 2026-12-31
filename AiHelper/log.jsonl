@@ -30,3 +30,7 @@
 {"d":"2026-12-31","k":"功能开发","t":"失败结算移除重试按钮及点击区域，布局与胜利页统一","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"问题修复","t":"50% 触发最终胜利时展示前景彩带并播放撒花音效，淡出后冻结","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"根据当前关卡 difficulty 设置 50%、30%、20% 通关阈值","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"移除局内评价和结算彩带及撒花音效，保留评价文字和通关音效","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/Scripts/Game/Manager/DiamondSound.ts","assets/resources/08_Audio/DiamondSfx.json","Tools/Audio/compress.py","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"三档通关阈值调整为 60%、50%、20%","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"胜负结算按钮显示 0.5 秒后弹动，每 2.5 秒重复，点击范围同步缩放","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"胜负结算按钮首次弹动延迟改为 200 毫秒","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
