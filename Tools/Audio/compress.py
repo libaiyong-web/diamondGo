@@ -15,5 +15,11 @@ for row in rows:
   data=dest.read_bytes();orig+=len(wav);size+=len(data)
   bank[name]=base64.b64encode(data).decode()
 assert set(names)==set(bank)
+cheer=root/'assets/resources/08_Audio/ingame_cheer.wav'
+dest=out/'ingame_cheer.mp3'
+subprocess.run([str(ff),'-loglevel','error','-y','-i',str(cheer),'-ac','1','-ar','24000','-codec:a','libmp3lame','-b:a','48k','-map_metadata','-1',str(dest)],check=True)
+bank['ingame_cheer']=base64.b64encode(dest.read_bytes()).decode()
+orig+=cheer.stat().st_size
+size+=dest.stat().st_size
 print(len(rows),len(bank),orig,size)
 (root/'assets/resources/08_Audio/DiamondSfx.json').write_text(json.dumps(bank,separators=(',',':')))

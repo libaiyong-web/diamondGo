@@ -196,9 +196,12 @@ export class DiamondRound {
     private encourageAge=0;
     private readonly reliefClips=['back_on_track','great_job','nice_save'];
 
-    private updateDange(allOccupied:boolean){
+    private updateDange(allOccupied:boolean,collectingGems:boolean){
         if(this.ended || this.isDange===allOccupied)return;
+        // 收集飞行只阻止进入危险状态，炮塔打空时仍立即解除。
+        if(allOccupied && collectingGems)return;
         this.isDange=allOccupied;
+        this.sound.play('ingame_cheer');
         this.encourageAge=0;
         this.encourageClip=allOccupied?'choose_carefully':
             this.reliefClips[Math.floor(Math.random()*this.reliefClips.length)];
@@ -942,7 +945,7 @@ export class DiamondRound {
             if(!enabled || (firing && shot>=(this.groups[k].length-1)*g.fireInterval))allOccupied=false;
             this.cannon(k,tx(k),ty-142,age-g.appearDelay,shot,finish+this.returnBonus);
         }
-        this.updateDange(allOccupied);
+        let collectingGems=false;
         // Draw moving gems last so their flight is never occluded by stationary ones.
         for(let pass=0;pass<2;pass++) for(let k=0;k<2;k++){
             const key='Block_'+colors[k], group=this.groups[k], sx=tx(k);
@@ -953,6 +956,7 @@ export class DiamondRound {
                 if(!filled){
                     const [x,y]=this.cell(group[j]);
                     const age=this.busy&&(k===this.active||this.blueAt>=0)?t-(k?Math.max(0,this.blueAt):0)-j*g.collectInterval:-1;
+                    if(age>=0 && age<g.collectDuration)collectingGems=true;
                     const p=clamp(age/g.collectDuration);
                     if(p===0 && !pass) this.image(key,x,y,u*.94);
                     if(p===1 && !pass) this.image(key,px,py,g.trayGem+2*(1-clamp((age-g.collectDuration)/.12)));
@@ -995,6 +999,7 @@ export class DiamondRound {
                 }
             }
         }
+        this.updateDange(allOccupied,collectingGems);
         if(!this.busy&&(this.phase==='gold'||this.phase==='blue')) this.hint();
         this.hud();
         if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
@@ -1178,6 +1183,7 @@ export class DiamondRound {
         }
         const sx=(k:number)=>this.layout.baseX+(k-(b.trays.length-1)/2)*164*this.trayScale;
         let allOccupied=b.trays.length>0;
+        let collectingGems=false;
         for(let k=0;k<b.trays.length;k++){
             const v=b.trays[k], x=sx(k),key=color(v.id);
             const inbound=v.incoming.length;
@@ -1219,6 +1225,7 @@ export class DiamondRound {
             if(inbound) v.incoming.forEach(({cell:idx,at},j)=>{
                 const exit=this.grassExits.get(idx);
                 if(exit && this.grassClock<exit.depart)return;
+                if(t>=at && t<at+g.collectDuration)collectingGems=true;
                 const p=clamp((t-at)/g.collectDuration);
                 if(p>=1) return;
                 const [x0,y0]=b.cell(idx),[px,py]=this.trayCell(x,v.stock+j);
@@ -1239,7 +1246,7 @@ export class DiamondRound {
             }
         }
         if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
-        this.updateDange(allOccupied);
+        this.updateDange(allOccupied,collectingGems);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
             if(index>=0 && (!b.placed || t>PlayableGameConfig.instance.idleHintDelay)){
