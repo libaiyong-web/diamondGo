@@ -3,7 +3,7 @@ import { DiamondIce } from './DiamondIce';
 import { DiamondSound } from './DiamondSound';
 import { ColorStage, StageData } from './ColorStage';
 import { Rig, RigName } from '../Spine43/Rig';
-import { game, JsonAsset, ImageAsset, resources, Sprite, SpriteFrame, Texture2D, UITransform, Vec2, view, Widget } from 'cc';
+import { game, JsonAsset, ImageAsset, resources, Sprite, SpriteFrame, sys, Texture2D, UITransform, Vec2, view, Widget } from 'cc';
 import { BoardFit2D } from '../../Framework/Tools/BoardFit2D';
 import { InputLock } from '../../Framework/Tools/InputLock';
 import { PlayableGameConfig } from '../Config/PlayableGameConfig';
@@ -41,7 +41,10 @@ export class DiamondRound {
     private cfg = PlayableGameConfig.instance.diamond;
     private layout = {...this.cfg.portrait};
     private boardCenter = this.cfg.freePlay.center;
+    private boardTransform={sx:1,sy:1,tx:0,ty:0};
+    private boardCache?:ReturnType<DiamondRound['createBoardCache']>;
     private arrange(){
+        this.boardCache=undefined;
         const extra=this.layout.height-1352;
         this.layout.top=380+extra*.35-playAreaLift;
         this.boardCenter=586+extra*.37-playAreaLift;
@@ -437,9 +440,13 @@ export class DiamondRound {
         // Use the actual backing pixels, not CSS pixels or a fixed 3x design texture.
         const canvas=game.canvas;
         const output=canvas?.width && canvas.height ? Math.max(canvas.width/w,canvas.height/h) : 3;
-        const density = Math.min(3,4096/Math.max(w,h),output);
+        // 手机限制每次上传的总像素，常见 1080p 屏幕可按原分辨率输出。
+        const budget=sys.isMobile ? Math.sqrt(2800000/(w*h)) : Infinity;
+        const density = Math.min(3,4096/Math.max(w,h),budget,output);
         const cw=this.surface.width=Math.round(w*density);
         const ch=this.surface.height=Math.round(h*density);
+        const sx=cw/w*this.scale,sy=ch/h*this.scale,tx=this.ox*cw/w,ty=this.oy*ch/h;
+        this.boardTransform={sx,sy,tx,ty};
         this.ctx.imageSmoothingEnabled=true;this.ctx.imageSmoothingQuality="high";
         // A resized GPU texture requires a new sprite frame and descriptor.
         if (this.sprite.spriteFrame) {
@@ -453,7 +460,7 @@ export class DiamondRound {
         this.frame.reset({texture:this.texture});
         this.sprite.spriteFrame=this.frame;
         this.sprite.node.getComponent(UITransform)!.setContentSize(w,h);
-        this.ctx.setTransform(cw/w*this.scale,0,0,ch/h*this.scale,this.ox*cw/w,this.oy*ch/h);
+        this.ctx.setTransform(sx,0,0,sy,tx,ty);
         this.dirty=true;
     }
 
@@ -467,6 +474,7 @@ export class DiamondRound {
 
     dispose() {
         this.setDiamondAlert(false);
+        this.boardCache=undefined;
         this.disposed=true;this.sound.dispose();
         this.frame.destroy();
         this.texture.destroy();
@@ -583,6 +591,7 @@ export class DiamondRound {
                 if(col>=0&&col<b.data.width&&row>=0&&row<b.data.height&&b.selectable(idx)&&!b.available(b.gems[idx]))this.pulse(40);
                 return;
             }
+            if(this.boardCache)this.boardCache.dirty=true;
             for(const cell of this.board.batch)this.litDiamonds.delete(cell);
             this.updateDiamondAlert(0);
             if(this.board.grass.size<grassBefore.size){
@@ -635,7 +644,10 @@ export class DiamondRound {
             }
             return;
         }
-        if(!this.dirty && this.elapsed<(this.phase==='confirm'?1/30:1/60-.002))return;
+        // 待机仍需播放手指和提示，降低整张纹理的上传频率。输入直接刷新。
+        const idle=!this.busy && this.opening>=this.openingEnd && !this.alertClip && !this.encourageClip
+            && this.switchTime===null && this.praiseAge>=this.praiseDuration && !this.grassExits.size && this.shake<=0;
+        if(!this.dirty && this.elapsed<(idle?1/30:1/60)-.002)return;
         // 提示等待和播放期间只刷新画面，不让关卡计时器累计这段时间。
         if(this.alertClip){
             const alertDelta=Math.min(.08,this.elapsed);
@@ -707,6 +719,7 @@ export class DiamondRound {
                 this.hitIndex++;this.praiseQueue++;
             }
             if(this.time>=b.duration){
+                if(this.boardCache)this.boardCache.dirty=true;
                 b.commit();if(b.stuck)this.failStage();
                 this.updateDiamondAlert(0);
                 this.busy=false; this.time=0;
@@ -1073,18 +1086,24 @@ export class DiamondRound {
             this.image('plate_empty',x,l.trayY-132,97,106);
         }
         c.save();c.translate(l.boardX,center);c.scale(scale,scale);c.translate(-l.boardX,-center);
-        c.save();c.beginPath();
-        goal.forEach((id,i)=>{
-            if(!id)return;
-            const x=left+(i%cols+.5)*u,y=top+(Math.floor(i/cols)+.5)*u,pad=u/2+(b?9:13);
-            c.moveTo(x-pad+12,y-pad);c.arcTo(x+pad,y-pad,x+pad,y+pad,12);
-            c.arcTo(x+pad,y+pad,x-pad,y+pad,12);c.arcTo(x-pad,y+pad,x-pad,y-pad,12);
-            c.arcTo(x-pad,y-pad,x+pad,y-pad,12);c.closePath();
-        });
-        c.shadowOffsetY=7;c.shadowBlur=9;c.shadowColor='#273055aa';c.fillStyle='#fffdf5';c.fill();c.restore();
-        goal.forEach((id,i)=>{
-            if(id)this.image('Tile_'+color(id),left+(i%cols+.5)*u,top+(Math.floor(i/cols)+.5)*u,u+.5);
-        });
+        if(b){
+            const {sx,sy,tx,ty}=this.boardTransform;
+            const {base,dx,dy}=this.getBoardCache(b);
+            c.drawImage(base,(dx-tx)/sx,(dy-ty)/sy,base.width/sx,base.height/sy);
+        } else {
+            c.save();c.beginPath();
+            goal.forEach((id,i)=>{
+                if(!id)return;
+                const x=left+(i%cols+.5)*u,y=top+(Math.floor(i/cols)+.5)*u,pad=u/2+13;
+                c.moveTo(x-pad+12,y-pad);c.arcTo(x+pad,y-pad,x+pad,y+pad,12);
+                c.arcTo(x+pad,y+pad,x-pad,y+pad,12);c.arcTo(x-pad,y+pad,x-pad,y-pad,12);
+                c.arcTo(x-pad,y-pad,x+pad,y-pad,12);c.closePath();
+            });
+            c.shadowOffsetY=7;c.shadowBlur=9;c.shadowColor='#273055aa';c.fillStyle='#fffdf5';c.fill();c.restore();
+            goal.forEach((id,i)=>{
+                if(id)this.image('Tile_'+color(id),left+(i%cols+.5)*u,top+(Math.floor(i/cols)+.5)*u,u+.5);
+            });
+        }
         goal.forEach((id,i)=>{
             if(!id)return;
             const col=i%cols,row=Math.floor(i/cols),x=left+(col+.5)*u,y=top+(row+.5)*u;
@@ -1151,6 +1170,73 @@ export class DiamondRound {
         this.ctx.restore();
     }
 
+    // 底板在开场缩放前生成，正常游戏继续复用。留出轮廓和阴影的空间。
+    private createBoardCache(b:ColorStage){
+        const {sx,sy,tx,ty}=this.boardTransform,u=b.unit;
+        // 缓存与主画布使用同一像素网格，避免合成时再次插值。
+        const dx=Math.floor((b.left-12)*sx+tx)-32,dy=Math.floor((b.top-12)*sy+ty)-32;
+        const base=document.createElement('canvas'),gems=document.createElement('canvas');
+        base.width=gems.width=Math.ceil((b.data.width*u+24)*sx)+66;
+        base.height=gems.height=Math.ceil((b.data.height*u+24)*sy)+66;
+        const c=base.getContext('2d')!,gc=gems.getContext('2d')!;
+        for(const layer of [c,gc]){
+            layer.setTransform(sx,0,0,sy,tx-dx,ty-dy);
+            layer.imageSmoothingQuality='high';
+        }
+        // Single outline around occupied cells only, including the concave heart.
+        c.save(); c.beginPath();
+        b.goal.forEach((id,i)=>{
+            if(!id) return;
+            const [x,y]=b.cell(i), pad=u*.5+9;
+            c.moveTo(x-pad+12,y-pad);
+            c.arcTo(x+pad,y-pad,x+pad,y+pad,12);
+            c.arcTo(x+pad,y+pad,x-pad,y+pad,12);
+            c.arcTo(x-pad,y+pad,x-pad,y-pad,12);
+            c.arcTo(x-pad,y-pad,x+pad,y-pad,12);c.closePath();
+        });
+        c.shadowOffsetY=7;c.shadowBlur=9;c.shadowColor='#273055aa';c.fillStyle='#fffdf5';c.fill();c.restore();
+        b.goal.forEach((id,i)=>{
+            if(!id)return;
+            const [cx,cy]=b.cell(i),size=u+.5;
+            c.drawImage(this.images['Tile_'+(id<10?'0':'')+id],cx-size/2,cy-size/2,size,size);
+        });
+        return {base,gems,gc,dx,dy,
+            ids:new Uint8Array(b.goal.length),dynamic:[] as number[],dirty:true,wave:false};
+    }
+
+    private getBoardCache(b:ColorStage){
+        return this.boardCache??(this.boardCache=this.createBoardCache(b));
+    }
+
+    // 只在取走、落位或进入波浪时同步。按整数像素清除，避免透明边缘残留。
+    private updateBoardGems(b:ColorStage,cache:ReturnType<DiamondRound['createBoardCache']>,wave:boolean){
+        const {gc,ids,dynamic}=cache,u=b.unit,{sx,sy,tx,ty}=this.boardTransform;
+        dynamic.length=0;
+        b.goal.forEach((goal,i)=>{
+            if(!goal)return;
+            const gem=b.gems[i],matched=gem===goal;
+            const live=b.grass.has(i)||b.hidden.has(i)||this.grassExits.has(i)||(matched&&wave);
+            if(live)dynamic.push(i);
+            const id=live?0:gem;
+            if(ids[i]===id)return;
+            const [x,y]=b.cell(i);
+            if(ids[i]){
+                const left=Math.round((x-u/2)*sx+tx-cache.dx),top=Math.round((y-u/2)*sy+ty-cache.dy);
+                const right=Math.round((x+u/2)*sx+tx-cache.dx),bottom=Math.round((y+u/2)*sy+ty-cache.dy);
+                gc.save();gc.resetTransform();
+                gc.clearRect(left,top,right-left,bottom-top);
+                gc.restore();
+            }
+            ids[i]=id;
+            if(!id)return;
+            const key='Block_'+(id<10?'0':'')+id+(matched?'_Collapsed':'');
+            const size=u*(matched ? .79 : .93);
+            gc.drawImage(this.images[key],x-size/2,y-size/2,size,size);
+        });
+        cache.wave=wave;
+        cache.dirty=false;
+    }
+
     private drawStage(b:ColorStage){
         const c=this.ctx,t=this.time,g=this.cfg,u=b.unit,ty=this.layout.trayY;
         const finish=this.busy&&b.complete?t-b.lastHit:-1;
@@ -1170,25 +1256,24 @@ export class DiamondRound {
                 this.sparkle(x+6,y-4,u*.38*f);
             }
         };
-        // Single outline around occupied cells only, including the concave heart.
-        c.save(); c.beginPath();
-        b.goal.forEach((id,i)=>{
-            if(!id) return;
-            const [x,y]=b.cell(i), pad=u*.5+9;
-            c.moveTo(x-pad+12,y-pad);
-            c.arcTo(x+pad,y-pad,x+pad,y+pad,12);
-            c.arcTo(x+pad,y+pad,x-pad,y+pad,12);
-            c.arcTo(x-pad,y+pad,x-pad,y-pad,12);
-            c.arcTo(x-pad,y-pad,x+pad,y-pad,12);c.closePath();
-        });
-        c.shadowOffsetY=7;c.shadowBlur=9;c.shadowColor='#273055aa';c.fillStyle='#fffdf5';c.fill();c.restore();
-        b.goal.forEach((id,i)=>{
-            if(!id) return;
-            const [x,y]=b.cell(i);
-            this.image('Tile_'+color(id),x,y,u+.5);
+        const cache=this.getBoardCache(b);
+        const wave=finish>g.waveDelay;
+        if(cache.dirty || cache.wave!==wave)this.updateBoardGems(b,cache,wave);
+        c.save();c.resetTransform();
+        c.drawImage(cache.base,cache.dx,cache.dy);
+        c.drawImage(cache.gems,cache.dx,cache.dy);
+        c.restore();
+        for(const i of this.litDiamonds){
+            if(!b.grass.has(i) && !b.hidden.has(i) && b.gems[i] && b.gems[i]!==b.goal[i]){
+                const [x,y]=b.cell(i);
+                this.drawDiamondLight(c,x,y,u*.93);
+            }
+        }
+        for(const i of cache.dynamic){
+            const [x,y]=b.cell(i),id=b.goal[i];
             if(b.grass.has(i)){
                 this.drawGrass(b.gems[i],x,y,u,this.litDiamonds.has(i));
-                return;
+                continue;
             }
             const exit=this.grassExits.get(i);
             if(exit){
@@ -1214,7 +1299,7 @@ export class DiamondRound {
                 this.image('Block_'+color(b.gems[i]),x,y,u*.93);
                 if(this.litDiamonds.has(i))this.drawDiamondLight(c,x,y,u*.93);
             }
-        });
+        }
         for(const reveal of b.revealed)if(t-reveal.at<.2){
             const [x,y]=b.cell(reveal.cell);
             this.mark.draw('out',t-reveal.at,x,y,u*.95/140);

@@ -34,3 +34,5 @@
 {"d":"2026-12-31","k":"功能开发","t":"三档通关阈值调整为 60%、50%、20%","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"胜负结算按钮显示 0.5 秒后弹动，每 2.5 秒重复，点击范围同步缩放","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"胜负结算按钮首次弹动延迟改为 200 毫秒","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"缓存棋盘底板和静态宝石，限制画布像素和待机纹理上传频率","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"提升画布清晰度，棋盘缓存按整数像素合成，手机限制总像素","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
