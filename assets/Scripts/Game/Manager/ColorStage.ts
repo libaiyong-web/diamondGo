@@ -412,6 +412,7 @@ export class ColorStage {
         const picked=this.batch[0];
         this.held=null;this.revealed=[];this.batch=[];this.finishes.length=0;
         this.search=null;
+        this.cachedHint=null;
         if(this.plan.length){
             const expected=this.plan.shift();
             if(picked!==expected && !this.solves(this.plan))this.plan=[];
@@ -425,13 +426,13 @@ export class ColorStage {
             grass:new Set(this.grass),glass:this.glass.map(g=>({...g})),impacts:[],resolved:0,
             gems:this.gems.slice(),hidden:new Set(this.hidden),remaining:new Map(this.remaining),
             trays:this.trays.map(v=>({...v,targets:[],times:[],incoming:[]})),revealed:[],finishes:[],batch:[],held:null,
-            plan:[],search:null
+            plan:[],search:null,cachedHint:null
         });
     }
 
     private plan:number[]=[];
-    // null starts a search, false caches an exhausted search until commit().
-    private search:Generator<void,number[],unknown>|null|false=null;
+    private cachedHint:number|null=null;
+    private search:Generator<void,number,unknown>|null=null;
 
     private solves(path:number[]){
         const b=this.preview();
@@ -485,21 +486,85 @@ export class ColorStage {
         return [];
     }
 
+    // 每次棋盘结算后只抽一次，重复颜色的炮塔不增加该颜色的权重。
+    private *pickTrayHint(onlyWaiting=true):Generator<void,number,unknown>{
+        const colors=new Set<number>();
+        for(const v of this.trays)if(v.id && v.stock>0)colors.add(v.id);
+        if(onlyWaiting && !colors.size)return -1;
+
+        const choices=new Map<number,number[]>();
+        for(let i=0;i<this.goal.length;i++){
+            const base=this.goal[i];
+            if(onlyWaiting && !colors.has(base))continue;
+            if(!this.selectable(i)||!this.available(this.gems[i]))continue;
+            if(!choices.has(base))choices.set(base,[]);
+            choices.get(base)!.push(i);
+        }
+        const pool=Array.from(choices.keys());
+        let best=-1,bestScore=-Infinity;
+        while(pool.length){
+            const color=onlyWaiting?pool.splice(Math.floor(Math.random()*pool.length),1)[0]:pool.pop()!;
+            const cells=choices.get(color)!;
+            // 同色时优先保留已验证的路线，否则试走，排除立即卡死的操作。
+            if(cells.includes(this.plan[0]))return this.plan[0];
+            const seen=new Set<number>();
+            for(const i of cells){
+                if(seen.has(i))continue;
+                const next=this.preview();
+                if(!next.pick(...next.cell(i)))continue;
+                // 同一批次只评估一次，优先腾出炮塔，其次选择落位更多的区域。
+                for(const j of next.batch)if(this.goal[j]===color)seen.add(j);
+                next.commit();
+                if(!next.stuck){
+                    const free=next.trays.filter(v=>!v.id).length;
+                    const score=free*(this.count+1)+next.placed;
+                    if(score>bestScore && (free || next.complete || (yield* next.hasSafeMove()))){
+                        bestScore=score;
+                        best=i;
+                    }
+                }
+                yield;
+            }
+            if(onlyWaiting && best>=0)return best;
+        }
+        return best;
+    }
+
+    // 满盘时确认下一步仍有可行操作。
+    private *hasSafeMove():Generator<void,boolean,unknown>{
+        for(let i=0;i<this.gems.length;i++){
+            if(!this.selectable(i)||!this.available(this.gems[i]))continue;
+            const next=this.preview();
+            if(!next.pick(...next.cell(i)))continue;
+            next.commit();
+            if(!next.stuck)return true;
+            yield;
+        }
+        return false;
+    }
+
+    private *findHint():Generator<void,number,unknown>{
+        const priority=yield* this.pickTrayHint();
+        if(priority>=0)return priority;
+        if(!this.plan.length)this.plan=yield* this.recover();
+        if(this.plan.length)return this.plan[0];
+        // 偏离预设路线后若完整解搜索耗尽，仍尝试给出不会立即卡死的一步。
+        return yield* this.pickTrayHint(false);
+    }
+
     hintIndex(){
         if(this.held||this.complete||this.stuck)return -1;
-        if(!this.plan.length){
-            if(this.search===false)return -1;
-            if(this.search===null)this.search=this.recover();
-            const deadline=performance.now()+2;
-            do{
-                const result=this.search.next();
-                if(result.done){
-                    this.plan=result.value;
-                    this.search=false;
-                    break;
-                }
-            }while(performance.now()<deadline);
-        }
-        return this.plan.length?this.plan[0]:-1;
+        if(this.cachedHint!==null)return this.cachedHint;
+        if(!this.search)this.search=this.findHint();
+        const deadline=performance.now()+2;
+        do{
+            const result=this.search.next();
+            if(result.done){
+                this.search=null;
+                this.cachedHint=result.value;
+                return result.value;
+            }
+        }while(performance.now()<deadline);
+        return -1;
     }
 }
