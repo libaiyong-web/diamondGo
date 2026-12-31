@@ -13,6 +13,16 @@
 
 范围 1–100，去重，每关一份，非连关。generic.py 在试玩目录下创建隔离副本，level_pack.py 仅修改副本。DiamondBuild.json、DiamondLean.cjs 为仍依赖的构建配置和 Spine 适配，不可直接删除。按关保留 JSON、引导路径、颜色、障碍物；atlas-trim.cjs 在副本裁掉未用皮肤像素，保留图集尺寸、旋转和边缘。新增资源或关卡机制时同时检查动态加载、UUID、图集皮肤及依赖表。构建或校验失败停止，临时目录随上下文释放。
 
+## 构建时图片压缩
+
+`Tools/deliver.sh` 在单关裁剪后、Creator 构建前调用 `Tools/prepare-webp.cjs`，只操作临时副本。使用 Creator 自带的 sharp，保留原图尺寸、透明通道和资源 UUID，同时更新图集页名。加载页复用压缩后的结算图标。已有 WebP 不重复编码。
+
+编辑器直接构建 Web Mobile 时，项目扩展 `extensions/diamond-webp` 在 `onAfterCompressSettings` 处理生成的独立 PNG 和对应的 ImageAsset 索引，供后续 `onAfterBuild` 读取。首次安装后重新打开工程，保持当前发布模式和 MD5 Cache 关闭，构建日志应出现 `[Diamond WebP]` 和转换数量。若没有日志，检查扩展管理器的项目扩展是否启用了 Diamond WebP。该扩展不调用渠道工具，不修改源素材。合并到共享 JSON 的图片会跳过。
+
+`Tools/image-compression.json` 默认开启。设 `enabled` 为 false 可关闭。默认有损质量 `quality` 为 85，`alphaQuality` 固定为 100，`effort` 为 6。默认 `keepSmaller` 为 true，仅在 WebP 更小时替换。不要为了通过体积校验自动降低画质。
+
+缓存位于 `build/.记录/generic/webp-cache/`，按源内容、编码参数和编码库版本区分。交付清单的 `imageOptimization` 记录逐图大小、哈希和缓存命中。运行 `python3 -B Tools/qa/webp.py` 可在临时副本检查关卡裁剪后的转换、UUID、透明度、图集引用和缓存，不生成 HTML。交付前还需验证画质、资源加载与完整交互。
+
 ## 规范与验收
 
 - 每批全部通过再逐文件替换，未选择关卡不动。build/通用HTML/ 仅允许 DiamondGo-L001.html 这类成品，不写日志、隐藏文件、备份或时间子目录。每份严格 <5,000,000 字节，目标 <4 MB。记录在 build/.记录/generic/Lxxx/。

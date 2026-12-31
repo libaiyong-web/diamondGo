@@ -80,10 +80,18 @@ def stage(dst,n):
     (dst/'trial.json').write_text(json.dumps(cfg))
     return sorted(colors)
 
+def creator():
+    return os.environ.get('COCOS_CREATOR','/Applications/Cocos/Creator/3.8.8/CocosCreator.app/Contents/MacOS/CocosCreator')
+
+def prepare_images(dst,cache):
+    if read(TOOLS/'image-compression.json')['enabled']:
+        subprocess.run([creator(),TOOLS/'prepare-webp.cjs',dst,cache],
+                       env={**os.environ,'ELECTRON_RUN_AS_NODE':'1'},check=True)
+
 def build(dst,log):
-    exe=os.environ.get('COCOS_CREATOR','/Applications/Cocos/Creator/3.8.8/CocosCreator.app/Contents/MacOS/CocosCreator')
+    prepare_images(dst,ROOT/'build/.记录/generic/webp-cache')
     with log.open('w') as stream:
-        code=subprocess.run([exe,'--project',dst,'--build',f'configPath={dst}/trial.json'],stdout=stream,stderr=subprocess.STDOUT).returncode
+        code=subprocess.run([creator(),'--project',dst,'--build',f'configPath={dst}/trial.json'],stdout=stream,stderr=subprocess.STDOUT).returncode
     web=dst/'build/web-mobile'
     if code not in (0,36) or not (web/'src/settings.json').is_file():
         raise RuntimeError(f'Creator {code}: {log}')
