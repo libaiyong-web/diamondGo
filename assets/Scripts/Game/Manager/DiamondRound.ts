@@ -17,6 +17,7 @@ const resultButtons = [
     {dx:108,text:'下关',fill:'#426fda',edge:'#203e91',action:'next'}
 ];
 const stageDir='03_Textures/FirstStage/';
+const speedButton = {x:76,width:124,height:62};
 const resultButton = {dy:-76,width:96,height:44};
 const colors = ['09','16'];
 // ArtSource/Official/DiamondGo_colors.json，按关卡颜色编号索引，0 为空位。
@@ -228,6 +229,8 @@ export class DiamondRound {
     private frameReady = false;
     private disposed = false;
     private time = 0;
+    private timeStep = 1;
+    private returnBonus = 0;
     private elapsed = 0;
     private progress = 0;
     private scale = 1;
@@ -257,7 +260,7 @@ export class DiamondRound {
             Obstacles:['GlassCover_Frost_261218','GlassCover_Label_261218','img_bolizhao_kuang','RoundedIceTexture'],
             SpinePages:['anim_fx_mark','anim_fx_evaluate','anim_fx_hand','anim_fx_cannon','anim_fx_night'],
             UI:['diamond_end_icon','diamond_end_green','com_img_toast_bg','com_btn_green_h174',
-                'com_img_level_progress_1','com_img_level_progress_2'],
+                'com_img_level_progress_1','com_img_level_progress_2','com_btn_speedx1','com_btn_speedx2'],
             Trays:['plate_empty','slot_empty'], Tiles:[], Gems:[], Placed:[],
         };
         for(const id of colors.concat(cfg.extraColors)){
@@ -507,6 +510,12 @@ export class DiamondRound {
             }
         }
         if(this.alertClip)return;
+        if(!this.ended && Math.abs(x-speedButton.x)<=speedButton.width/2 && Math.abs(y-this.topY)<=speedButton.height/2){
+            this.timeStep=this.timeStep===1?1.5:1;
+            this.dirty=true;
+            this.sound.play('ui_click_01');
+            return;
+        }
         if(!this.ended && Math.abs(y-this.topY)<=39 && Math.abs(x-655)<=57){
             if(this.switchTime===null){
                 this.switchTime=0;
@@ -585,10 +594,29 @@ export class DiamondRound {
             this.renderFrame(alertDelta);
             return;
         }
-        this.time+=Math.min(.08,this.elapsed);
         this.shake=Math.max(0,this.shake-this.elapsed);
         const delta=Math.min(.08,this.elapsed);
+        const cfg=this.cfg, firing=this.phase==='fire';
+        const lastHit=this.busy && (this.board?.complete || firing)
+            ? (this.board?.lastHit ?? cfg.windup+(this.groups[0].length-1)*cfg.fireInterval+cfg.fireDuration)
+            : Infinity;
+        // 只缩放本帧的动作增量。最后一颗落位后，波浪和结算恢复原速，炮塔继续加速回正。
+        const rate=this.busy?this.timeStep:1;
+        const actionDelta=delta*rate;
+        const motionSeconds=Math.min(delta,Math.max(0,lastHit-this.time)/rate);
+        if(this.time<=lastHit)this.returnBonus=0;
+        const bonus=(delta-motionSeconds)*(rate-1);
+        this.returnBonus+=bonus;
+        const previousTime=this.time;
+        this.time+=delta+motionSeconds*(rate-1);
         if(this.switchTime!==null)this.switchTime+=delta;
+        // 起飞前跟随收集速度，离开草地后的等待和消失动画仍用真实时间。
+        for(const exit of this.grassExits.values()){
+            if(exit.depart>this.grassClock){
+                const remaining=exit.depart-this.grassClock;
+                exit.depart-=Math.min(remaining,actionDelta)*(1-1/rate);
+            }
+        }
         this.grassClock+=delta;
         if(this.encourageClip)this.encourageAge+=delta;
         this.feedback=0;this.sound.tick(delta);
@@ -605,13 +633,9 @@ export class DiamondRound {
         }
         this.updateDiamondAlert(this.elapsed);
         this.elapsed=0; this.dirty=false;
-        const cfg=this.cfg, firing=this.phase==='fire';
-        // Use the same last-hit clock as the wave renderer, not the audio unlock time.
-        if(this.busy && (this.board?.complete || firing)){
-            const lastHit=this.board ? this.board.lastHit
-                : cfg.windup+(this.groups[0].length-1)*cfg.fireInterval+cfg.fireDuration;
+        if(lastHit!==Infinity){
             const waveAt=lastHit+cfg.waveDelay;
-            if(this.time>waveAt && this.time-delta<=waveAt){
+            if(this.time>waveAt && previousTime<=waveAt){
                 this.sound.win();
             }
         }
@@ -828,6 +852,7 @@ export class DiamondRound {
     private drawTopUI(){
         const c=this.ctx,y=this.topY,x=this.layout.hudX;
         c.save();
+        this.image(this.timeStep===1?'com_btn_speedx1':'com_btn_speedx2',speedButton.x,y,speedButton.width,speedButton.height);
         this.box(x-102,y-45,204,90,15,'#757eac','#57628d',2);
         this.label(levelTitle(this.currentId),x,y-13,29,'white','#301e1a',184);
         const percent=this.progress,barY=y+22;
@@ -906,7 +931,7 @@ export class DiamondRound {
             this.image(enabled && finish < -g.fireDuration+.03 ?colors[k]:'slot_empty',tx(k),ty,g.trayArt.size);
             this.image('plate_'+(enabled?colors[k]:'empty'),tx(k),ty-132,97,106);
             if(!enabled || (firing && shot>=(this.groups[k].length-1)*g.fireInterval))allOccupied=false;
-            this.cannon(k,tx(k),ty-142,age-g.appearDelay,shot,finish);
+            this.cannon(k,tx(k),ty-142,age-g.appearDelay,shot,finish+this.returnBonus);
         }
         this.updateDange(allOccupied);
         // Draw moving gems last so their flight is never occluded by stationary ones.
@@ -1153,7 +1178,7 @@ export class DiamondRound {
             const arrived=inbound?b.arrived(t,v):0;
             const clock=b.clock(t),shot=clock-v.start,n=v.targets.length;
             let fired=0;while(fired<n&&clock>=v.times[fired])fired++;
-            const end=n?clock-v.times[n-1]-b.flight:-1;
+            const end=n?b.clock(t+this.returnBonus)-v.times[n-1]-b.flight:-1;
             const exiting=n===amount && n>0 && end>=0;
             const visible=!!v.id && appear>=0;
             // 预约中的炮塔尚未出现，最后一发射出后也不再占用。
@@ -1164,14 +1189,16 @@ export class DiamondRound {
                 const rig=this.skins[v.id];
                 const pose=(name:string,clock:number,angle=0,loop=false)=>
                     rig.draw(name,clock,x,ty-142,g.cannonScale,angle,g.cannonPivot,loop);
-                if(exiting) pose('xiaoshi',end);
-                else if(n && clock>=v.start-b.timing.prime && end<0){
+                if(n && clock>=v.start-b.timing.prime && end<.16){
                     const j=Math.min(n-1,fired);
                     const [dx,dy]=b.cell(v.targets[j]);
-                    const angle=Math.atan2(dx-x,ty-142-dy)*clamp(1+shot/b.timing.prime);
-                    if(shot<0) pose('fashe_first',.833*(1+shot/b.timing.prime),angle);
+                    const angle=Math.atan2(dx-x,ty-142-dy)*clamp(1+shot/b.timing.prime)*(1-clamp(end/.16));
+                    if(exiting) pose('xiaoshi',end,angle);
+                    else if(end>=0) pose(k%2?'c_look_left':'c_look_right',t,angle,true);
+                    else if(shot<0) pose('fashe_first',.833*(1+shot/b.timing.prime),angle);
                     else pose('fashe',((shot/b.timing.interval+.5)%1)*2/3,angle);
-                } else if(appear<1) pose('chuxian',appear);
+                } else if(exiting) pose('xiaoshi',end);
+                else if(appear<1) pose('chuxian',appear);
                 else pose(k%2?'c_look_left':'c_look_right',t,0,true);
             }
             const size=g.trayGem*this.trayScale;
