@@ -78,10 +78,16 @@ export class DiamondRound {
         return ids;
     }
 
+    private stageSteps=0;
+    private get hintReady(){
+        return this.stageSteps<3 || this.time>=PlayableGameConfig.instance.idleHintDelay;
+    }
+
     private blueAt=-1;
     private enterStage(advance=false,id=this.order[this.stage-1]){
         this.blueAt=-1;this.lifted.clear();this.previousHits=0;
         this.currentId=id;
+        this.stageSteps=0;
         this.setDiamondAlert(false);
         this.isDange=false;
         this.encourageClip='';
@@ -562,6 +568,7 @@ export class DiamondRound {
                 });
             }
             if(!this.busy)this.hitIndex=0;
+            this.stageSteps++;
             this.step();
         } else if (this.phase==='confirm') {
             if(Math.abs(x-l.hudX)>126 || Math.abs(y-(l.top-70))>40) return;
@@ -578,6 +585,7 @@ export class DiamondRound {
             const distance=(i:number)=>Math.max(Math.abs(i%cfg.columns-col),Math.abs(Math.floor(i/cfg.columns)-row));
             if(this.busy)this.blueAt=this.time;
             this.groups[target].sort((a,b)=>distance(a)-distance(b)||a-b);
+            this.stageSteps++;
             this.step();
         }
         this.pulse(20);
@@ -1011,7 +1019,7 @@ export class DiamondRound {
             }
         }
         this.updateDange(allOccupied,collectingGems);
-        if(!this.busy&&(this.phase==='gold'||this.phase==='blue')) this.hint();
+        if(!this.busy && this.hintReady && (this.phase==='gold'||this.phase==='blue')) this.hint();
         this.hud();
         if(this.praiseAge<this.praiseDuration) this.celebrate(this.praiseAge);
     }
@@ -1260,7 +1268,7 @@ export class DiamondRound {
         this.updateDange(allOccupied,collectingGems);
         if(!this.busy && this.phase==='play'){
             const index=b.hintIndex();
-            if(index>=0 && (!b.placed || t>PlayableGameConfig.instance.idleHintDelay)){
+            if(index>=0 && this.hintReady){
                 const [x,y]=b.cell(index);
                 const radius=u*(.51+.045*Math.sin(t*6));
                 c.save();c.beginPath();c.arc(x,y,radius,0,2*Math.PI);

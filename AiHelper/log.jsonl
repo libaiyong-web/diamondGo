@@ -23,3 +23,4 @@
 {"d":"2026-12-31","k":"功能开发","t":"棋盘宝石向托盘飞行时延后进入危险状态，不计炮塔发射","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"isDange 双向切换时播放 ingame_cheer","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/resources/08_Audio/DiamondSfx.json","Tools/Audio/compress.py","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"首关及后续关卡落位进度达到 50% 即过关","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"手指提示改按本关有效收集步数判断，前三步立即显示，第四步起等待空闲延迟","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
