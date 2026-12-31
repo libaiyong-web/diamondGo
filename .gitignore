@@ -42,9 +42,6 @@ __pycache__/
 !/Tools/Spine43/package/LICENSE
 
 # Creator extensions: development bridge and project image optimization.
-/extensions/*
-!/extensions/funplay-cocos-mcp/
-!/extensions/diamond-webp/
 
 !/Tools/templates/
 !/Tools/vendor/
