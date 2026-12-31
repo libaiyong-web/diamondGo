@@ -37,7 +37,6 @@ const clamp = (x:number) => Math.max(0, Math.min(1,x));
 export class DiamondRound {
     private cfg = PlayableGameConfig.instance.diamond;
     private layout = {...this.cfg.portrait};
-    private replayY = this.cfg.freePlay.replayY;
     private boardCenter = this.cfg.freePlay.center;
     private arrange(){
         const extra=this.layout.height-1352;
@@ -47,7 +46,6 @@ export class DiamondRound {
         // 短屏为棋盘底边和发射器留出间距，空间足够时保留托盘原位。
         this.layout.trayY=Math.max(1202+extra*.76-playAreaLift,this.layout.top+this.cfg.rows*this.layout.cell+275);
         if(this.board) this.board.top=this.boardCenter-this.board.unit*this.board.data.height/2;
-        this.replayY=this.layout.trayY-232;
     }
     private surface = document.createElement('canvas');
     private ctx = this.surface.getContext('2d')!;
@@ -68,7 +66,7 @@ export class DiamondRound {
         const query = new window.URLSearchParams(location.search);
         const raw = fixed ?? query.get('stage') ?? query.get('levels');
         if (raw == null) {
-            var useAll = 5;
+            var useAll = 90;
             return useAll==0 ? Array.from({ length: this.cfg.stageCount }, (_, i) => i + 1) : [useAll];
         }
         const ids = String(raw).split(',').map(Number);
@@ -208,7 +206,7 @@ export class DiamondRound {
         // 收集和发射只阻止进入危险状态，炮塔打空时仍立即解除。
         if(allOccupied && (collectingGems || cannonFiring))return;
         this.isDange=allOccupied;
-        this.sound.play('ingame_cheer');
+        this.sound.play(allOccupied ? 'warning' : 'ingame_cheer');
         this.encourageAge=0;
         this.encourageClip=allOccupied?'choose_carefully':
             this.reliefClips[Math.floor(Math.random()*this.reliefClips.length)];
@@ -540,9 +538,7 @@ export class DiamondRound {
         if (this.opening<this.openingEnd || InputLock.isLocked || (this.busy && (this.board ? this.board.complete : this.phase!=='gold'||this.blueAt>=0))) return;
         if (this.ended) {
             const ui=PlayableUI.instance;
-            if (this.phase==='lost' && Math.abs(x-l.hudX)<=150 && Math.abs(y-this.replayY)<=46)
-                this.replay(true);
-            else if (ui?.hasDownload && Math.abs(x-l.hudX)<=192 && Math.abs(y-this.endLayout(true).action)<=56)
+            if (ui?.hasDownload && Math.abs(x-l.hudX)<=192 && Math.abs(y-this.endLayout(true).action)<=56)
                 ui.downloadEnd();
             return;
         }
@@ -1362,10 +1358,9 @@ export class DiamondRound {
     private endLayout(download:boolean){
         const center=(view.getVisibleSize().height/2-this.oy)/this.scale;
         const gap=Math.min(1.15,this.layout.height/1280);
-        const retry=this.phase==='lost';
-        const y=center+(download && retry ? -62 : download || retry ? 0 : 80);
+        const y=center+(download ? 0 : 80);
         return {icon:y-214*gap,title:y-46*gap,caption:y+52*gap,
-            action:y+204*gap,retry:y+204*gap+(download?140:0)};
+            action:y+204*gap};
     }
 
     private hud(){
@@ -1382,15 +1377,9 @@ export class DiamondRound {
             this.image('diamond_end_icon',x,pos.icon,196);
             this.label('Diamond Go',x,pos.title,59,'#ffe873','#54247e');
             this.label(status,x,pos.caption,32,'white','#283869',580);
-            this.replayY=pos.retry;
             if(download){
                 this.sliced('diamond_end_green',x,pos.action,384,112,68,34);
                 this.label(ui.installText.read(),x,pos.action-2,38,'white','#267017',336);
-            }
-            if(stuck){
-                if(download) this.box(x-150,this.replayY-46,300,92,32,'#4166bf','#aacfff',4);
-                else this.sliced('diamond_end_green',x,this.replayY,300,92,68,30);
-                this.label(ui.retryText.read(),x,this.replayY-2,32,'white',download?'#243e84':'#267017',258);
             }
             c.restore();
             return;

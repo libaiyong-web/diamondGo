@@ -21,5 +21,9 @@ subprocess.run([str(ff),'-loglevel','error','-y','-i',str(cheer),'-ac','1','-ar'
 bank['ingame_cheer']=base64.b64encode(dest.read_bytes()).decode()
 orig+=cheer.stat().st_size
 size+=dest.stat().st_size
+warning=(root/'assets/resources/08_Audio/warning.mp3').read_bytes()
+bank['warning']=base64.b64encode(warning).decode()
+orig+=len(warning)
+size+=len(warning)
 print(len(rows),len(bank),orig,size)
 (root/'assets/resources/08_Audio/DiamondSfx.json').write_text(json.dumps(bank,separators=(',',':')))

@@ -26,3 +26,5 @@
 {"d":"2026-12-31","k":"功能开发","t":"手指提示改按本关有效收集步数判断，前三步立即显示，第四步起等待空闲延迟","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"手指优先匹配待发射炮塔的底色，多色随机且同一局面固定","f":["assets/Scripts/Game/Manager/ColorStage.ts","AiHelper/GAME_SPEC.md"]}
 {"d":"2026-12-31","k":"功能开发","t":"收集和所有炮塔发射均结束后才允许进入危险状态","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"进入危险状态播放 warning，解除时沿用 ingame_cheer","f":["assets/Scripts/Game/Manager/DiamondRound.ts","assets/resources/08_Audio/DiamondSfx.json","Tools/Audio/compress.py","AiHelper/GAME_SPEC.md"]}
+{"d":"2026-12-31","k":"功能开发","t":"失败结算移除重试按钮及点击区域，布局与胜利页统一","f":["assets/Scripts/Game/Manager/DiamondRound.ts","AiHelper/GAME_SPEC.md"]}
