@@ -5,6 +5,7 @@ import { PlayableSDK } from '../../Framework/Tools/PlayableSDK';
 import { GameState } from '../../Framework/Tools/GameEnum';
 import { GameConfig } from '../../Framework/Tools/GameConfig';
 import { InputLock } from '../../Framework/Tools/InputLock';
+import super_html_playable from '../../utils/super_html_playable';
 
 const { ccclass, property } = _decorator;
 
@@ -131,20 +132,21 @@ export class PlayableUI extends Component {
     get hasDownload() { return this.ended; }
 
     downloadEnd() {
-        if (!this.hasDownload) return;
-        if ((window as any).__playableLoadingManaged) {
-            PlayableSDK.download('EndPage');
-            return;
-        }
-        // Preview frames are sandboxed. Never invoke the SDK fallback store.
-        if (document.getElementById('diamond-preview-notice')) return;
-        const note = document.createElement('div');
-        note.id = 'diamond-preview-notice';
-        note.setAttribute('role','status');
-        note.textContent = /^zh/i.test(navigator.language) ? '试玩预览，不会跳转商店' : 'Preview only · Store link disabled';
-        note.style.cssText = 'position:fixed;bottom:8%;left:50%;transform:translateX(-50%);background:#142449ef;color:white;border-radius:16px;padding:10px 16px;font:14px sans-serif;white-space:nowrap;pointer-events:none;z-index:99999';
-        document.body.appendChild(note);
-        setTimeout(()=>note.remove(),1600);
+        super_html_playable.download();
+        // if (!this.hasDownload) return;
+        // if ((window as any).__playableLoadingManaged) {
+        //     PlayableSDK.download('EndPage');
+        //     return;
+        // }
+        // // Preview frames are sandboxed. Never invoke the SDK fallback store.
+        // if (document.getElementById('diamond-preview-notice')) return;
+        // const note = document.createElement('div');
+        // note.id = 'diamond-preview-notice';
+        // note.setAttribute('role','status');
+        // note.textContent = /^zh/i.test(navigator.language) ? '试玩预览，不会跳转商店' : 'Preview only · Store link disabled';
+        // note.style.cssText = 'position:fixed;bottom:8%;left:50%;transform:translateX(-50%);background:#142449ef;color:white;border-radius:16px;padding:10px 16px;font:14px sans-serif;white-space:nowrap;pointer-events:none;z-index:99999';
+        // document.body.appendChild(note);
+        // setTimeout(()=>note.remove(),1600);
     }
 
     protected onDisable() { this.resetCTA(); }
